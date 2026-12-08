@@ -1,10 +1,9 @@
-// Role names must match the backend JWT "role" claim (check OpenAPI v0.2.3).
+// Role names match the Role enum in OpenAPI v0.2.3 (returned by /users/me).
 export const ROLES = {
-  STUDENT: 'Student',
-  INSTRUCTOR: 'Instructor',
-  RESEARCH_ASSISTANT: 'ResearchAssistant',
-  LAB_MANAGER: 'LabManager',
-  SECRETARY: 'Secretary',
-  ADMIN: 'Admin',
+  STUDENT: 'STUDENT',
+  INSTRUCTOR: 'INSTRUCTOR',
+  RESEARCH_ASSISTANT: 'RESEARCH_ASSISTANT',
+  SECRETARY: 'SECRETARY',
+  ADMIN: 'ADMIN',
 };
 export const STAFF = [ROLES.INSTRUCTOR, ROLES.RESEARCH_ASSISTANT];
