@@ -1,0 +1,57 @@
+using System.Text.Json.Serialization;
+using Bookademic.Api.Infrastructure;
+using Bookademic.Booking.Core;
+using Bookademic.Identity;
+using Bookademic.Lab;
+using Bookademic.OfficeHours;
+using Bookademic.SharedKernel.Persistence;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// ---- cross-cutting (Mürsel) -------------------------------------------------------------------
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services
+    .AddControllers()
+    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()))
+    // the controllers live in the module projects
+    .AddApplicationPart(typeof(IdentityModule).Assembly)
+    .AddApplicationPart(typeof(BookingModule).Assembly)
+    .AddApplicationPart(typeof(LabModule).Assembly)
+    .AddApplicationPart(typeof(OfficeHoursModule).Assembly);
+builder.Services.AddBookademicProblemDetails();
+builder.Services.AddBookademicAuth();
+builder.Services.AddBookademicPersistence();
+builder.Services.AddCors(o => o.AddPolicy("web", p => p
+    .WithOrigins(builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? ["http://localhost:5173"])
+    .AllowAnyHeader()
+    .AllowAnyMethod()));
+builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
+
+// ---- modules: one line each, nothing else is added here ----------------------------------------
+builder.Services.AddIdentityModule();      // M1 – Mehmet
+builder.Services.AddBookingModule();       // M2 – Mürsel, Sıla
+builder.Services.AddLabModule();           // M3 – Melih, Sıla
+builder.Services.AddOfficeHoursModule();   // M4 – Emir, Mirac
+
+var app = builder.Build();
+
+AuthSetup.EnsureSigningKey(app.Configuration);
+
+// Creates/updates the tables from each module's Persistence/Sql/*.sql files (see README).
+if (app.Configuration.GetValue("Database:ApplySqlOnStartup", true))
+    await app.Services.ApplySqlScriptsAsync();
+
+app.UseExceptionHandler();
+app.UseStatusCodePages();
+app.UseCors("web");
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapHealthChecks("/health").AllowAnonymous();
+
+app.MapControllers();   // every controller: [Route(ApiRoutes.Prefix + "/…")] → /api/v1/…
+
+app.Run();
+
+/// <summary>Visible to WebApplicationFactory in the integration tests.</summary>
+public partial class Program;

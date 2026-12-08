@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- M4 Office Hours (internal). Owners: Emir (US-17, US-18, US-19, AppointmentLookup, daily-limit policy),
+       Mirac (US-20 day cancellation). -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Bookademic.SharedKernel\Bookademic.SharedKernel.csproj" />
+    <ProjectReference Include="..\Bookademic.OfficeHours.Contracts\Bookademic.OfficeHours.Contracts.csproj" />
+    <ProjectReference Include="..\..\Booking\Bookademic.Booking.Contracts\Bookademic.Booking.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- This module's database files, applied at API startup (SqlScriptRunner). -->
+    <EmbeddedResource Include="Persistence\Sql\*.sql" LogicalName="sql/%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Bookademic.Tests" />
+    <InternalsVisibleTo Include="Bookademic.IntegrationTests" />
+  </ItemGroup>
+</Project>

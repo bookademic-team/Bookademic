@@ -28,10 +28,9 @@ services:
       - "8025:8025"   # web UI: http://localhost:8025
 
   api:
-    # Placeholder until backend/Dockerfile exists (multi-stage: sdk:10.0 -> aspnet:10.0).
-    # Then replace "image" and "command" with:  build: ./backend
-    image: mcr.microsoft.com/dotnet/aspnet:10.0
-    command: ["sleep", "infinity"]
+    # ASP.NET Core 10 modular monolith (backend/Dockerfile: sdk:10.0 -> aspnet:10.0).
+    # Applies the SQL files of every module (Persistence/Sql) at startup. Health: http://localhost:8080/health
+    build: ./backend
     environment:
       ASPNETCORE_URLS: http://+:8080
       ConnectionStrings__Default: Host=db;Port=5432;Database=${POSTGRES_DB:-bookademic};Username=${POSTGRES_USER:-bookademic};Password=${POSTGRES_PASSWORD:-bookademic}
