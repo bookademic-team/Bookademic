@@ -19,7 +19,7 @@ export default function LoginPage() {
       await login(email, password);
       navigate(location.state?.from?.pathname ?? '/', { replace: true });
     } catch (e) {
-      setError(e.message);
+      setError(e.status === 401 ? 'Invalid e-mail or password.' : e.message);
     } finally {
       setSubmitting(false);
     }

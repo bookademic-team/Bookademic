@@ -15,3 +15,24 @@ React + Vite + Ant Design frontend.
 ## Checks
     npm run build
     npm run lint
+
+## Docker
+From the repo root: `docker compose up --build`, then open http://localhost:5173
+
+## Screens and owners
+| Path | Story | Owner | Roles |
+|---|---|---|---|
+| /register | US-01 | Mehmet | public |
+| /login | US-02 | Mehmet | public |
+| /notifications | US-04 | Mehmet | everyone |
+| /my-reservations | US-09 | Sıla | STUDENT |
+| /lab | US-12 | Sıla | STUDENT |
+| /lab/reserve | US-06 | Mürsel | STUDENT |
+| /lab/requests | US-08 | Mürsel | RESEARCH_ASSISTANT, ADMIN |
+| /lab-approvals | US-13 | Melih | INSTRUCTOR |
+| /trainings | US-14 | Melih | RESEARCH_ASSISTANT |
+| /resources/manage | US-11 | Melih | RESEARCH_ASSISTANT, ADMIN |
+| /office-hours/weekly | US-17 | Emir | INSTRUCTOR, RESEARCH_ASSISTANT |
+| /office-hours/book | US-18 | Emir | STUDENT |
+| /office-hours/today | US-19 | Emir | INSTRUCTOR, RESEARCH_ASSISTANT |
+| /office-hours/cancellations | US-20 | Mirac | SECRETARY, ADMIN |
