@@ -3,6 +3,7 @@ using Bookademic.OfficeHours.Domain;
 using Bookademic.OfficeHours.Persistence;
 using Bookademic.SharedKernel.Errors;
 using Bookademic.SharedKernel.Persistence;
+using Bookademic.SharedKernel.Time;
 using Microsoft.EntityFrameworkCore;
 
 namespace Bookademic.OfficeHours.Services;
@@ -41,6 +42,12 @@ public sealed class AppointmentService(
         // One transaction for the M2 reservation and the M4 appointment (NFR-REL-04, backend/README.md rule 5).
         var reservation = await unitOfWork.ExecuteAsync(async token =>
         {
+            // Two parallel requests of the same student for DIFFERENT slots of the same host on the same day would
+            // both count 0 approved and both pass (the EXCLUDE constraint protects only the same slot).
+            // A transaction-level advisory lock per student + host + Istanbul day makes the second one wait
+            // until the first commits, so it then counts 1 and gets 409 DAILY_APPOINTMENT_LIMIT.
+            await LockStudentHostDayAsync(studentId, slot.HostId, Istanbul.DateOf(slot.StartsAt), token);
+
             var limit = await dailyLimit.CheckAsync(command, token);
             if (!limit.Allowed)
                 throw new DomainException(limit.Status, limit.ErrorCode!, limit.Detail);
@@ -55,6 +62,11 @@ public sealed class AppointmentService(
         return new AppointmentDto(reservation.Id, slot.Id, slot.ScheduleId, slot.Type, slot.HostId, studentId, topic,
             schedule.Location, null, slot.StartsAt, slot.EndsAt, reservation.Status);
     }
+
+    /// <summary>pg_advisory_xact_lock is released automatically at commit or rollback (same pattern as US-17).</summary>
+    private Task LockStudentHostDayAsync(Guid studentId, Guid hostId, DateOnly day, CancellationToken ct) =>
+        db.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT pg_advisory_xact_lock(hashtextextended({$"office_hours.daily_limit:{studentId}:{hostId}:{day:yyyy-MM-dd}"}, 0))", ct);
 
     /// <summary>The student's own appointments in [from, to) by start time, optionally filtered by status.</summary>
     public async Task<IReadOnlyList<AppointmentDto>> ListMineAsync(Guid studentId, DateTimeOffset? from,
