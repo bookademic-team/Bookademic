@@ -28,6 +28,7 @@ public class OfficeHoursEndpointTests(ApiFactory api)
         var response = await client.PostAsJsonAsync("/api/v1/office-hours", Body(day: "TUESDAY", start: "14:00", end: "16:00"));
 
         response.StatusCode.ShouldBe(HttpStatusCode.Created);
+        response.Headers.Location.ShouldBeNull(); // the contract has no GET /office-hours/{id}
         var created = await response.Content.ReadFromJsonAsync<JsonElement>();
         created.GetProperty("hostId").GetGuid().ShouldBe(hostId);
         created.GetProperty("dayOfWeek").GetString().ShouldBe("TUESDAY");
@@ -107,5 +108,44 @@ public class OfficeHoursEndpointTests(ApiFactory api)
         var response = await api.CreateClientAs(Roles.Student).GetAsync(
             $"/api/v1/office-hours/{Guid.NewGuid()}/slots?from={Uri.EscapeDataString(now.ToString("O"))}&to={Uri.EscapeDataString(now.AddDays(7).ToString("O"))}");
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Two_parallel_overlapping_requests_of_the_same_host_give_one_201_and_one_409()
+    {
+        var hostId = Guid.NewGuid();
+        var first = api.CreateClientAs(Roles.Instructor, hostId);
+        var second = api.CreateClientAs(Roles.Instructor, hostId);
+
+        var responses = await Task.WhenAll(
+            first.PostAsJsonAsync("/api/v1/office-hours", Body(day: "SATURDAY", start: "10:00", end: "12:00")),
+            second.PostAsJsonAsync("/api/v1/office-hours", Body(day: "SATURDAY", start: "11:00", end: "13:00")));
+
+        responses.Select(r => r.StatusCode).OrderBy(s => s)
+            .ShouldBe([HttpStatusCode.Created, HttpStatusCode.Conflict]);
+        var list = await first.GetFromJsonAsync<JsonElement[]>($"/api/v1/office-hours?hostId={hostId}");
+        list!.Length.ShouldBe(1);
+    }
+
+    [Theory]
+    [InlineData("""{"type":"OFFICE_HOUR","dayOfWeek":9,"startTime":"10:00","endTime":"12:00","slotMinutes":30,"location":"A-101"}""")]
+    [InlineData("""{"type":7,"dayOfWeek":"MONDAY","startTime":"10:00","endTime":"12:00","slotMinutes":30,"location":"A-101"}""")]
+    public async Task Numeric_enum_values_outside_the_list_are_400_VALIDATION_ERROR(string json)
+    {
+        var response = await api.CreateClientAs(Roles.Instructor).PostAsync("/api/v1/office-hours",
+            new StringContent(json, System.Text.Encoding.UTF8, "application/json"));
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await CodeOf(response)).ShouldBe("VALIDATION_ERROR");
+    }
+
+    [Fact]
+    public async Task Slots_without_from_and_to_are_400()
+    {
+        var created = await (await api.CreateClientAs(Roles.Instructor)
+            .PostAsJsonAsync("/api/v1/office-hours", Body(day: "SUNDAY"))).Content.ReadFromJsonAsync<JsonElement>();
+        var response = await api.CreateClientAs(Roles.Student)
+            .GetAsync($"/api/v1/office-hours/{created.GetProperty("id").GetGuid()}/slots");
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await CodeOf(response)).ShouldBe("VALIDATION_ERROR");
     }
 }
