@@ -1,0 +1,126 @@
+# EN-04 (#4): build, test and coverage gate on every pull request.
+# Backend: .NET 10 build + all test projects + merged line coverage >= 50% (NFR-MAIN-02).
+# Web: npm ci + lint + build.
+name: CI
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  COVERAGE_THRESHOLD: 50
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  backend:
+    name: Backend (build, test, coverage)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+
+      # The backend skeleton (PR #109) may not be on the base branch yet; skip cleanly until it is.
+      - name: Check for backend solution
+        id: detect
+        working-directory: .
+        run: |
+          if [ -f backend/Bookademic.sln ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::backend/Bookademic.sln not found, backend checks skipped."
+          fi
+
+      - uses: actions/setup-dotnet@v6
+        if: steps.detect.outputs.present == 'true'
+        with:
+          global-json-file: backend/global.json
+
+      - name: Restore
+        if: steps.detect.outputs.present == 'true'
+        run: dotnet restore
+
+      - name: Build
+        if: steps.detect.outputs.present == 'true'
+        run: dotnet build --configuration Release --no-restore
+
+      # Unit, architecture and integration tests. Integration tests use Testcontainers;
+      # Docker is available on ubuntu-latest runners.
+      - name: Test with coverage
+        if: steps.detect.outputs.present == 'true'
+        run: >
+          dotnet test --configuration Release --no-build
+          --collect:"XPlat Code Coverage"
+          --results-directory ./TestResults
+          --logger "trx;LogFilePrefix=test"
+
+      - name: Merge coverage reports
+        if: steps.detect.outputs.present == 'true' && !cancelled()
+        run: |
+          dotnet tool install --global dotnet-reportgenerator-globaltool
+          reportgenerator \
+            -reports:"TestResults/**/coverage.cobertura.xml" \
+            -targetdir:"coverage" \
+            -reporttypes:"Cobertura;MarkdownSummaryGithub;HtmlInline"
+          cat coverage/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Enforce coverage threshold
+        if: steps.detect.outputs.present == 'true'
+        run: |
+          rate=$(python3 -c "import xml.etree.ElementTree as ET; print(float(ET.parse('coverage/Cobertura.xml').getroot().get('line-rate')) * 100)")
+          printf 'Line coverage: %.2f%% (threshold %s%%)\n' "$rate" "$COVERAGE_THRESHOLD"
+          if python3 -c "import sys; sys.exit(0 if float('$rate') >= float('$COVERAGE_THRESHOLD') else 1)"; then
+            echo "Coverage gate passed."
+          else
+            echo "::error::Line coverage $(printf '%.2f' "$rate")% is below ${COVERAGE_THRESHOLD}%."
+            exit 1
+          fi
+
+      - name: Upload test results and coverage
+        if: steps.detect.outputs.present == 'true' && !cancelled()
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-test-results
+          path: |
+            backend/TestResults/**/*.trx
+            backend/coverage/
+          retention-days: 14
+
+  web:
+    name: Web (lint, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build
+        run: npm run build
