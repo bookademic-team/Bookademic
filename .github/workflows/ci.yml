@@ -1,5 +1,6 @@
 # EN-04 (#4): build, test and coverage gate on every pull request.
 # Backend: .NET 10 build + all test projects + merged line coverage >= 50% (NFR-MAIN-02).
+# Coverage excludes Bookademic.Api and *.Contracts (see .github/coverlet.runsettings).
 # Web: npm ci + lint + build.
 name: CI
 
@@ -65,6 +66,7 @@ jobs:
         run: >
           dotnet test --configuration Release --no-build
           --collect:"XPlat Code Coverage"
+          --settings ../.github/coverlet.runsettings
           --results-directory ./TestResults
           --logger "trx;LogFilePrefix=test"
 
