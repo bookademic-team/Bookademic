@@ -1,7 +1,9 @@
 using System.Net.Http.Headers;
 using System.Text;
 using Microsoft.AspNetCore.Hosting;
+using Bookademic.SharedKernel.Events;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
@@ -17,8 +19,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     public const string SigningKey = "integration-test-signing-key-0123456789abcdef";
 
-    private readonly PostgreSqlContainer _db = new PostgreSqlBuilder()
-        .WithImage("postgres:17-alpine")
+   private readonly PostgreSqlContainer _db = new PostgreSqlBuilder("postgres:17-alpine")
         .WithDatabase("bookademic")
         .WithUsername("bookademic")
         .WithPassword("bookademic")
@@ -39,6 +40,11 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:Default", ConnectionString);
         builder.UseSetting("Jwt:SigningKey", SigningKey);
+        builder.ConfigureTestServices(services =>
+        {
+            services.AddSingleton<ProbeEventRecorder>();
+            services.AddScoped<IEventHandler<ProbeEvent>, ProbeEventHandler>();
+        });
     }
 
     /// <summary>

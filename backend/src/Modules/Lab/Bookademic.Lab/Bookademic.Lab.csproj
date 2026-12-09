@@ -12,8 +12,9 @@
     <ProjectReference Include="..\..\OfficeHours\Bookademic.OfficeHours.Contracts\Bookademic.OfficeHours.Contracts.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <!-- This module's database files, applied at API startup (SqlScriptRunner). -->
+    <!-- This module's database files, applied at API startup (SqlScriptRunner). Seed = synthetic demo data, Development/compose only. -->
     <EmbeddedResource Include="Persistence\Sql\*.sql" LogicalName="sql/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Persistence\Seed\*.sql" LogicalName="seed/%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Bookademic.Tests" />
