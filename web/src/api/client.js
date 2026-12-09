@@ -15,6 +15,7 @@ export const ERROR_MESSAGES = {
   INVALID_STATE_TRANSITION: "This record's status does not allow this action. Please refresh the page.",
   SCHEDULE_OVERLAP: 'This time range overlaps with one of your existing office hours.',
   NO_AVAILABLE_SLOT: 'There is no free slot left in the selected support hour.',
+  DUPLICATE_SERIAL_NUMBER: 'A resource with this serial number already exists.',
 };
 const FALLBACK_MESSAGE = 'Something went wrong. Please try again.';
 

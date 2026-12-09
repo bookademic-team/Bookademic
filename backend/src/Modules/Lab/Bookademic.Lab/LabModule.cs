@@ -1,4 +1,5 @@
 using Bookademic.Lab.Persistence;
+using Bookademic.Lab.Services;
 using Bookademic.SharedKernel.Persistence;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -11,7 +12,7 @@ public static class LabModule
     {
         services.AddModuleDbContext<LabDbContext>(LabDbContext.SchemaName);
         // US-06 Mürsel: services.AddScoped<IEligibilityPolicy, LabEligibilityPolicy>();
-        // Register your services here, e.g. services.AddScoped<ResourceService>();
+        services.AddScoped<ResourceService>();   // US-11 Melih
         return services;
     }
 }
