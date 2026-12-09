@@ -4,13 +4,15 @@ using Bookademic.OfficeHours.Contracts;
 using Bookademic.OfficeHours.Domain;
 using Bookademic.OfficeHours.Persistence;
 using Bookademic.SharedKernel.Errors;
+using Bookademic.SharedKernel.Persistence;
 using Bookademic.SharedKernel.Security;
 using Microsoft.EntityFrameworkCore;
 
 namespace Bookademic.OfficeHours.Services;
 
 /// <summary>US-17 (#21): define weekly office/support/training hours, generate their slots, list them.</summary>
-public sealed class OfficeHourService(OfficeHoursDbContext db, IBookingEngine booking, TimeProvider clock)
+public sealed class OfficeHourService(OfficeHoursDbContext db, IBookingEngine booking, IUnitOfWork unitOfWork,
+    TimeProvider clock)
 {
     public async Task<OfficeHourScheduleDto> CreateAsync(Guid hostId, string? role, NewOfficeHourSchedule request,
         CancellationToken ct = default)
@@ -23,23 +25,35 @@ public sealed class OfficeHourService(OfficeHoursDbContext db, IBookingEngine bo
         EnsureRoleMayDefine(role, type);
         Validate(type, start, end, request.SlotMinutes!.Value, request.DeviceCategory);
 
-        // "The same person's hours cannot overlap" – only active schedules of this host count.
-        var sameDay = await db.Schedules
-            .Where(s => s.HostId == hostId && s.Active && s.DayOfWeek == day)
-            .ToListAsync(ct);
-        if (sameDay.Any(s => s.OverlapsWith(day, start, end)))
-            throw DomainException.Conflict(ErrorCodes.ScheduleOverlap,
-                "This time range overlaps with one of your existing office hours.");
+        return await unitOfWork.ExecuteAsync(async token =>
+        {
+            // Two parallel requests of the same host must not both pass the overlap check (read, then write).
+            // A transaction-level advisory lock per host makes the second request wait until the first commits.
+            await LockHostAsync(hostId, token);
 
-        var schedule = new OfficeHourSchedule(Guid.NewGuid(), hostId, type, day, start, end,
-            (short)request.SlotMinutes.Value, request.Location.Trim(),
-            type == ScheduleType.TRAINING ? request.DeviceCategory!.Trim() : null);
+            // "The same person's hours cannot overlap" – only active schedules of this host count.
+            var sameDay = await db.Schedules
+                .Where(s => s.HostId == hostId && s.Active && s.DayOfWeek == day)
+                .ToListAsync(token);
+            if (sameDay.Any(s => s.OverlapsWith(day, start, end)))
+                throw DomainException.Conflict(ErrorCodes.ScheduleOverlap,
+                    "This time range overlaps with one of your existing office hours.");
 
-        db.Schedules.Add(schedule);
-        db.Slots.AddRange(SlotGenerator.Generate(schedule, clock.GetUtcNow()));
-        await db.SaveChangesAsync(ct);   // schedule + slots in one transaction
-        return OfficeHourScheduleDto.From(schedule);
+            var schedule = new OfficeHourSchedule(Guid.NewGuid(), hostId, type, day, start, end,
+                (short)request.SlotMinutes.Value, request.Location.Trim(),
+                type == ScheduleType.TRAINING ? request.DeviceCategory!.Trim() : null);
+
+            db.Schedules.Add(schedule);
+            db.Slots.AddRange(SlotGenerator.Generate(schedule, clock.GetUtcNow()));
+            await db.SaveChangesAsync(token);   // schedule + slots in the same transaction
+            return OfficeHourScheduleDto.From(schedule);
+        }, ct);
     }
+
+    /// <summary>pg_advisory_xact_lock is released automatically at commit or rollback.</summary>
+    private Task LockHostAsync(Guid hostId, CancellationToken ct) =>
+        db.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT pg_advisory_xact_lock(hashtextextended({"office_hours.schedule:" + hostId}, 0))", ct);
 
     public async Task<IReadOnlyList<OfficeHourScheduleDto>> ListAsync(Guid? hostId, ScheduleType? type,
         string? deviceCategory, CancellationToken ct = default)
@@ -77,12 +91,17 @@ public sealed class OfficeHourService(OfficeHoursDbContext db, IBookingEngine bo
         var busy = await booking.FindBusyResourcesAsync(slots.Select(s => s.Id).ToList(),
             slots[0].StartsAt, slots.Max(s => s.EndsAt), ct);
 
+        var now = clock.GetUtcNow();
         return slots
             .Select(s => new SlotDto(s.Id, s.ScheduleId, s.HostId, s.Type, s.StartsAt, s.EndsAt,
-                Available: s.CancelledAt is null && !busy.Contains(s.Id)))
+                Available: IsAvailable(s.StartsAt, s.CancelledAt, busy.Contains(s.Id), now)))
             .Where(s => !onlyAvailable || s.Available)
             .ToList();
     }
+
+    /// <summary>A slot can be booked when it has not started, is not cancelled (US-20) and has no active reservation.</summary>
+    public static bool IsAvailable(DateTimeOffset startsAt, DateTimeOffset? cancelledAt, bool busy, DateTimeOffset now) =>
+        startsAt > now && cancelledAt is null && !busy;
 
     /// <summary>INSTRUCTOR → only OFFICE_HOUR; RESEARCH_ASSISTANT → only SUPPORT and TRAINING; otherwise 403.</summary>
     public static void EnsureRoleMayDefine(string? role, ScheduleType type)

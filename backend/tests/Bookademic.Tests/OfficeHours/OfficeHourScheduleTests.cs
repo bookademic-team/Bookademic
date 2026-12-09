@@ -149,4 +149,22 @@ public class ScheduleRuleTests
     public void TRAINING_with_a_device_category_is_valid() =>
         Should.NotThrow(() => OfficeHourService.Validate(ScheduleType.TRAINING,
             new TimeOnly(14, 0), new TimeOnly(16, 0), 30, "Oscilloscope"));
+
+    private static readonly DateTimeOffset Now = new(2026, 12, 9, 7, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public void A_future_free_slot_is_available() =>
+        OfficeHourService.IsAvailable(Now.AddHours(1), null, busy: false, Now).ShouldBeTrue();
+
+    [Fact]
+    public void A_slot_that_has_started_is_not_available() =>
+        OfficeHourService.IsAvailable(Now.AddMinutes(-10), null, busy: false, Now).ShouldBeFalse();
+
+    [Fact]
+    public void A_cancelled_slot_is_not_available() =>
+        OfficeHourService.IsAvailable(Now.AddHours(1), Now.AddHours(-2), busy: false, Now).ShouldBeFalse();
+
+    [Fact]
+    public void A_booked_slot_is_not_available() =>
+        OfficeHourService.IsAvailable(Now.AddHours(1), null, busy: true, Now).ShouldBeFalse();
 }

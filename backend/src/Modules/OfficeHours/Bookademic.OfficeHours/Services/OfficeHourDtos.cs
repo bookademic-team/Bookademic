@@ -9,8 +9,9 @@ public sealed class NewOfficeHourSchedule
 {
     public const string TimePattern = "^([01][0-9]|2[0-3]):[0-5][0-9]$";
 
-    [Required] public ScheduleType? Type { get; init; }
-    [Required] public Weekday? DayOfWeek { get; init; }
+    // EnumDataType: a number such as "dayOfWeek": 9 is also bound by the JSON converter, so it must be rejected here (400).
+    [Required, EnumDataType(typeof(ScheduleType))] public ScheduleType? Type { get; init; }
+    [Required, EnumDataType(typeof(Weekday))] public Weekday? DayOfWeek { get; init; }
 
     [Required, RegularExpression(TimePattern, ErrorMessage = "Use HH:mm, e.g. 14:00.")]
     public string StartTime { get; init; } = "";
