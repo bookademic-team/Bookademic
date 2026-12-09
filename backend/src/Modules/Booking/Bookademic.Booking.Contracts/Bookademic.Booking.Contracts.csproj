@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Owner: Mürsel. Public contract of M2 Booking Core. M3, M4 and M1 may reference ONLY this project of M2.
+       Changing a signature needs Mürsel's approval (it breaks other people's code). -->
+</Project>

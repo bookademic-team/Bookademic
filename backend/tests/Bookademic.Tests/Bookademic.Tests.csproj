@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Unit tests: the main source of coverage (DoD: total line coverage >= 50%).
+       Put your tests in a folder named after your module: Identity/, Booking/, Lab/, OfficeHours/. -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="coverlet.collector" />
+    <PackageReference Include="Shouldly" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <Using Include="Shouldly" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Bookademic.SharedKernel\Bookademic.SharedKernel.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Identity\Bookademic.Identity\Bookademic.Identity.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Booking\Bookademic.Booking.Core\Bookademic.Booking.Core.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Lab\Bookademic.Lab\Bookademic.Lab.csproj" />
+    <ProjectReference Include="..\..\src\Modules\OfficeHours\Bookademic.OfficeHours\Bookademic.OfficeHours.csproj" />
+  </ItemGroup>
+</Project>
