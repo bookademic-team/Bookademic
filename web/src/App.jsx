@@ -1,0 +1,36 @@
+import { Route, Routes } from 'react-router-dom';
+import { ROLES, STAFF } from './auth/roles';
+import AppLayout from './layout/AppLayout';
+import HomePage from './pages/HomePage';
+import LoginPage from './pages/LoginPage';
+import NotFoundPage from './pages/NotFoundPage';
+import PlaceholderPage from './pages/PlaceholderPage';
+import ProtectedRoute from './routes/ProtectedRoute';
+
+const guard = (el, roles) => <ProtectedRoute roles={roles}>{el}</ProtectedRoute>;
+const { STUDENT, INSTRUCTOR, RESEARCH_ASSISTANT, SECRETARY, ADMIN } = ROLES;
+
+export default function App() {
+  return (
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/register" element={<PlaceholderPage title="Register" story="US-01" />} />
+      <Route element={guard(<AppLayout />)}>
+        <Route index element={<HomePage />} />
+        <Route path="notifications" element={<PlaceholderPage title="Notifications" story="US-04" />} />
+        <Route path="my-reservations" element={guard(<PlaceholderPage title="My reservations" story="US-09" />, [STUDENT])} />
+        <Route path="lab" element={guard(<PlaceholderPage title="Lab catalog" story="US-12" />, [STUDENT])} />
+        <Route path="lab/reserve" element={guard(<PlaceholderPage title="Reserve lab equipment" story="US-06" />, [STUDENT])} />
+        <Route path="lab/requests" element={guard(<PlaceholderPage title="Lab requests" story="US-08" />, [RESEARCH_ASSISTANT, ADMIN])} />
+        <Route path="lab-approvals" element={guard(<PlaceholderPage title="Lab approvals" story="US-13" />, [INSTRUCTOR])} />
+        <Route path="trainings" element={guard(<PlaceholderPage title="Trainings" story="US-14" />, [RESEARCH_ASSISTANT])} />
+        <Route path="resources/manage" element={guard(<PlaceholderPage title="Manage resources" story="US-11" />, [RESEARCH_ASSISTANT, ADMIN])} />
+        <Route path="office-hours/weekly" element={guard(<PlaceholderPage title="My office hours" story="US-17" />, STAFF)} />
+        <Route path="office-hours/book" element={guard(<PlaceholderPage title="Book appointment" story="US-18" />, [STUDENT])} />
+        <Route path="office-hours/today" element={guard(<PlaceholderPage title="Today's appointments" story="US-19" />, STAFF)} />
+        <Route path="office-hours/cancellations" element={guard(<PlaceholderPage title="Office hour cancellations" story="US-20" />, [SECRETARY, ADMIN])} />
+      </Route>
+      <Route path="*" element={<NotFoundPage />} />
+    </Routes>
+  );
+}
