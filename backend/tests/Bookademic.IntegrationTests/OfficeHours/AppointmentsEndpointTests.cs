@@ -258,6 +258,23 @@ public class AppointmentsEndpointTests(ApiFactory api)
     }
 
     [Fact]
+    public async Task Parallel_bookings_of_different_slots_of_one_host_on_one_day_give_exactly_one_201()
+    {
+        // Review #111: the EXCLUDE constraint protects only the same slot; the daily limit needs the advisory lock.
+        var slots = await SlotsOfNewScheduleAsync(day: "SATURDAY", start: "09:00", end: "12:00", slotMinutes: 20);
+        var sameDay = slots.Take(8).ToArray(); // 09:00 … 11:20 on the same Saturday
+        var student = ClientAs(Roles.Student);
+
+        var responses = await Task.WhenAll(sameDay.Select(s =>
+            student.PostAsJsonAsync("/api/v1/appointments", Body(IdOf(s)))));
+
+        responses.Count(r => r.StatusCode == HttpStatusCode.Created).ShouldBe(1);
+        responses.Count(r => r.StatusCode == HttpStatusCode.Conflict).ShouldBe(sameDay.Length - 1);
+        foreach (var r in responses.Where(r => r.StatusCode == HttpStatusCode.Conflict))
+            (await CodeOf(r)).ShouldBe("DAILY_APPOINTMENT_LIMIT");
+    }
+
+    [Fact]
     public async Task Same_day_with_another_host_is_allowed()
     {
         var a = (await SlotsOfNewScheduleAsync(day: "TUESDAY"))[0];
