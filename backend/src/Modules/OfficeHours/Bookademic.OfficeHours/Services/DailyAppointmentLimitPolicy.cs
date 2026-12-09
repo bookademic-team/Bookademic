@@ -41,9 +41,12 @@ public sealed class DailyAppointmentLimitPolicy(OfficeHoursDbContext db, IServic
     }
 
     /// <summary>[00:00, next 00:00) of the Istanbul date of <paramref name="instant"/>, in UTC.</summary>
-    public static (DateTimeOffset Start, DateTimeOffset End) IstanbulDay(DateTimeOffset instant)
+    public static (DateTimeOffset Start, DateTimeOffset End) IstanbulDay(DateTimeOffset instant) =>
+        IstanbulDay(Istanbul.DateOf(instant));
+
+    /// <summary>[00:00, next 00:00) of the Istanbul <paramref name="date"/>, in UTC. (US-19 GET /appointments/incoming)</summary>
+    public static (DateTimeOffset Start, DateTimeOffset End) IstanbulDay(DateOnly date)
     {
-        var date = Istanbul.DateOf(instant);
         static DateTimeOffset Midnight(DateOnly d) => new(
             TimeZoneInfo.ConvertTimeToUtc(d.ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified), Istanbul.Zone),
             TimeSpan.Zero);

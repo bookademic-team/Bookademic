@@ -34,4 +34,11 @@ public class AppointmentsController(AppointmentService service) : ControllerBase
         [FromQuery] DateTimeOffset? from, [FromQuery] DateTimeOffset? to, [FromQuery] ReservationStatus? status,
         CancellationToken ct) =>
         Ok(await service.ListMineAsync(User.GetUserId(), from, to, status, ct));
+
+    /// <summary>US-19: appointments on the caller's own hours for one date (Europe/Istanbul), ordered by start time;
+    /// cancelled ones are included and flagged by status. 400 VALIDATION_ERROR (date missing or not yyyy-MM-dd), 403.</summary>
+    [HttpGet("incoming")]
+    [Authorize(Policy = Policies.StaffOnly)]
+    public async Task<ActionResult<IReadOnlyList<AppointmentDto>>> Incoming([FromQuery] DateOnly? date, CancellationToken ct) =>
+        Ok(await service.ListIncomingAsync(User.GetUserId(), date, ct));
 }
