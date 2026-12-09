@@ -7,6 +7,7 @@ import LoginPage from './pages/LoginPage';
 import NotFoundPage from './pages/NotFoundPage';
 import OfficeHoursPage from './pages/OfficeHoursPage';
 import PlaceholderPage from './pages/PlaceholderPage';
+import TodayAppointmentsPage from './pages/TodayAppointmentsPage';
 import ProtectedRoute from './routes/ProtectedRoute';
 
 const guard = (el, roles) => <ProtectedRoute roles={roles}>{el}</ProtectedRoute>;
@@ -29,7 +30,7 @@ export default function App() {
         <Route path="resources/manage" element={guard(<PlaceholderPage title="Manage resources" story="US-11" />, [RESEARCH_ASSISTANT, ADMIN])} />
         <Route path="office-hours/weekly" element={guard(<OfficeHoursPage />, STAFF)} />
         <Route path="office-hours/book" element={guard(<BookAppointmentPage />, [STUDENT])} />
-        <Route path="office-hours/today" element={guard(<PlaceholderPage title="Today's appointments" story="US-19" />, STAFF)} />
+        <Route path="office-hours/today" element={guard(<TodayAppointmentsPage />, STAFF)} />
         <Route path="office-hours/cancellations" element={guard(<PlaceholderPage title="Office hour cancellations" story="US-20" />, [SECRETARY, ADMIN])} />
       </Route>
       <Route path="*" element={<NotFoundPage />} />
