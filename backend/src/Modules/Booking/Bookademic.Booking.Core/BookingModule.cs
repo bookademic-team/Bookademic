@@ -1,0 +1,19 @@
+using Bookademic.Booking.Contracts;
+using Bookademic.Booking.Core.Engine;
+using Bookademic.Booking.Core.Persistence;
+using Bookademic.SharedKernel.Persistence;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Bookademic.Booking.Core;
+
+/// <summary>M2 Booking Core – service registration. Endpoints are the controllers in Controllers/. Program.cs calls these two methods only.</summary>
+public static class BookingModule
+{
+    public static IServiceCollection AddBookingModule(this IServiceCollection services)
+    {
+        services.AddModuleDbContext<BookingDbContext>(BookingDbContext.SchemaName);
+        services.AddScoped<IBookingEngine, BookingEngine>();
+        // Register your services here, e.g. services.AddScoped<ResourceService>();
+        return services;
+    }
+}

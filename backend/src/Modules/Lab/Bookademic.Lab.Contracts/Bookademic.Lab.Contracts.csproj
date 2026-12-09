@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Owner: Melih. Public contract of M3 Lab (events other modules subscribe to). -->
+</Project>

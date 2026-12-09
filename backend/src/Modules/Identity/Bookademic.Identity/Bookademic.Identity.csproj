@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- M1 Identity (internal). Owner: Mehmet (US-01, US-02, US-04; seed users; JWT issuing). -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Bookademic.SharedKernel\Bookademic.SharedKernel.csproj" />
+    <!-- M1 subscribes to the events of the other modules (ADR-0003), so it references their contracts. -->
+    <ProjectReference Include="..\..\Booking\Bookademic.Booking.Contracts\Bookademic.Booking.Contracts.csproj" />
+    <ProjectReference Include="..\..\Lab\Bookademic.Lab.Contracts\Bookademic.Lab.Contracts.csproj" />
+    <ProjectReference Include="..\..\OfficeHours\Bookademic.OfficeHours.Contracts\Bookademic.OfficeHours.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- This module's database files, applied at API startup (SqlScriptRunner). -->
+    <EmbeddedResource Include="Persistence\Sql\*.sql" LogicalName="sql/%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Bookademic.Tests" />
+    <InternalsVisibleTo Include="Bookademic.IntegrationTests" />
+  </ItemGroup>
+</Project>
