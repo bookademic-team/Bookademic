@@ -13,8 +13,12 @@ public sealed class ResourceRequest
     [Required, StringLength(120)]
     public string? Name { get; init; }
 
-    /// <summary>Nullable so that a missing "type" is a 400 instead of silently becoming DEVICE.</summary>
-    [Required]
+    /// <summary>
+    /// Nullable so that a missing "type" is a 400 instead of silently becoming DEVICE.
+    /// [EnumDataType]: a number such as "type": 7 is read as an undefined enum value; without this check it
+    /// would reach the database CHECK and return 500 instead of 400 VALIDATION_ERROR.
+    /// </summary>
+    [Required, EnumDataType(typeof(ResourceType))]
     public ResourceType? Type { get; init; }
 
     [Required, StringLength(60)]

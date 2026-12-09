@@ -101,6 +101,17 @@ public class ResourceRequestValidationTests
     [Fact]
     public void Type_is_required() => InvalidMembers(Valid(type: null)).ShouldContain("Type");
 
+    [Theory]
+    [InlineData(7)]
+    [InlineData(-1)]
+    public void Type_must_be_DEVICE_or_ROOM(int undefined) =>
+        InvalidMembers(Valid(type: (ResourceType)undefined)).ShouldContain("Type");
+
+    [Theory]
+    [InlineData(ResourceType.DEVICE)]
+    [InlineData(ResourceType.ROOM)]
+    public void Both_defined_types_are_valid(ResourceType type) => InvalidMembers(Valid(type: type)).ShouldBeEmpty();
+
     [Fact]
     public void Category_is_required() => InvalidMembers(Valid(category: null)).ShouldContain("Category");
 

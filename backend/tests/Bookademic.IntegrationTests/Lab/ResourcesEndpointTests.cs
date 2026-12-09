@@ -113,6 +113,23 @@ public class ResourcesEndpointTests(ApiFactory api)
         await ShouldBeProblem(response, HttpStatusCode.BadRequest, "VALIDATION_ERROR");
     }
 
+    // A number is read as an enum value; 7 is not DEVICE (0) or ROOM (1) and must stop at validation,
+    // not at the database CHECK (which would be a 500).
+    [Theory]
+    [InlineData(7)]
+    [InlineData(-1)]
+    public async Task A_numeric_type_that_is_not_DEVICE_or_ROOM_is_400(int type)
+    {
+        var body = new { name = "Rigol DS1054Z", type, category = "Oscilloscope", location = "B-204" };
+
+        var create = await api.CreateClientAs(Roles.ResearchAssistant).PostAsJsonAsync(Url, body);
+        await ShouldBeProblem(create, HttpStatusCode.BadRequest, "VALIDATION_ERROR");
+
+        var id = await CreateAsync(NewSerial());
+        var edit = await api.CreateClientAs(Roles.ResearchAssistant).PutAsJsonAsync($"{Url}/{id}", body);
+        await ShouldBeProblem(edit, HttpStatusCode.BadRequest, "VALIDATION_ERROR");
+    }
+
     [Fact]
     public async Task A_duplicate_serial_number_is_409_DUPLICATE_SERIAL_NUMBER()
     {
