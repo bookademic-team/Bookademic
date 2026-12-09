@@ -1,5 +1,6 @@
 # EN-04 (#4): build, test and coverage gate on every pull request.
-# Backend: .NET 10 build + all test projects + merged line coverage >= 50% (NFR-MAIN-02).
+# Backend: .NET 10 build + all test projects; the 50% line coverage gate is measured
+# from the unit tests (Bookademic.Tests) only, as the course asks for unit-test coverage.
 # Coverage excludes Bookademic.Api and *.Contracts (see .github/coverlet.runsettings).
 # Web: npm ci + lint + build.
 name: CI
@@ -59,36 +60,48 @@ jobs:
         if: steps.detect.outputs.present == 'true'
         run: dotnet build --configuration Release --no-restore
 
-      # Unit, architecture and integration tests. Integration tests use Testcontainers;
-      # Docker is available on ubuntu-latest runners.
-      - name: Test with coverage
+      # Only the unit tests count towards the coverage gate.
+      - name: Unit tests with coverage
         if: steps.detect.outputs.present == 'true'
         run: >
-          dotnet test --configuration Release --no-build
+          dotnet test tests/Bookademic.Tests/Bookademic.Tests.csproj
+          --configuration Release --no-build
           --collect:"XPlat Code Coverage"
           --settings ../.github/coverlet.runsettings
-          --results-directory ./TestResults
-          --logger "trx;LogFilePrefix=test"
+          --results-directory ./TestResults/unit
+          --logger "trx;LogFilePrefix=unit"
+
+      # Architecture and integration tests must pass but are not part of the coverage number.
+      # Integration tests use Testcontainers; Docker is available on ubuntu-latest runners.
+      - name: Architecture and integration tests
+        if: steps.detect.outputs.present == 'true' && !cancelled()
+        run: |
+          dotnet test tests/Bookademic.ArchitectureTests/Bookademic.ArchitectureTests.csproj \
+            --configuration Release --no-build \
+            --results-directory ./TestResults/other --logger "trx;LogFilePrefix=architecture"
+          dotnet test tests/Bookademic.IntegrationTests/Bookademic.IntegrationTests.csproj \
+            --configuration Release --no-build \
+            --results-directory ./TestResults/other --logger "trx;LogFilePrefix=integration"
 
       - name: Merge coverage reports
         if: steps.detect.outputs.present == 'true' && !cancelled()
         run: |
           dotnet tool install --global dotnet-reportgenerator-globaltool
           reportgenerator \
-            -reports:"TestResults/**/coverage.cobertura.xml" \
+            -reports:"TestResults/unit/**/coverage.cobertura.xml" \
             -targetdir:"coverage" \
             -reporttypes:"Cobertura;MarkdownSummaryGithub;HtmlInline"
           cat coverage/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Enforce coverage threshold
-        if: steps.detect.outputs.present == 'true'
+        if: steps.detect.outputs.present == 'true' && !cancelled()
         run: |
           rate=$(python3 -c "import xml.etree.ElementTree as ET; print(float(ET.parse('coverage/Cobertura.xml').getroot().get('line-rate')) * 100)")
-          printf 'Line coverage: %.2f%% (threshold %s%%)\n' "$rate" "$COVERAGE_THRESHOLD"
+          printf 'Unit test line coverage: %.2f%% (threshold %s%%)\n' "$rate" "$COVERAGE_THRESHOLD"
           if python3 -c "import sys; sys.exit(0 if float('$rate') >= float('$COVERAGE_THRESHOLD') else 1)"; then
             echo "Coverage gate passed."
           else
-            echo "::error::Line coverage $(printf '%.2f' "$rate")% is below ${COVERAGE_THRESHOLD}%."
+            echo "::error::Unit test line coverage $(printf '%.2f' "$rate")% is below ${COVERAGE_THRESHOLD}%."
             exit 1
           fi
 
@@ -100,7 +113,7 @@ jobs:
           path: |
             backend/TestResults/**/*.trx
             backend/coverage/
-          retention-days: 14
+          retention-days: 90
 
   web:
     name: Web (lint, build)
