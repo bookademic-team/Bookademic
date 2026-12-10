@@ -11,6 +11,8 @@ public sealed class LabDbContext(DbContextOptions<LabDbContext> options) : Modul
     public override string Schema => SchemaName;
 
     public DbSet<Resource> Resources => Set<Resource>();
+    public DbSet<LabApproval> LabApprovals => Set<LabApproval>();
+    public DbSet<TrainingAuthorization> TrainingAuthorizations => Set<TrainingAuthorization>();
 
     // Tables, constraints and indexes: Persistence/Sql/*.sql. Here we only map the C# classes to them.
     protected override void ConfigureModel(ModelBuilder modelBuilder)
@@ -23,6 +25,23 @@ public sealed class LabDbContext(DbContextOptions<LabDbContext> options) : Modul
             e.Property(x => x.Id).ValueGeneratedNever();
             e.Property(x => x.Type).HasConversion<string>();      // 'DEVICE' / 'ROOM'
             e.Property(x => x.Status).HasConversion<string>();    // 'AVAILABLE' / 'MAINTENANCE'
+        });
+
+        // US-06: Persistence/Sql/002_create_lab_approvals_and_training_authorizations.sql
+        modelBuilder.Entity<LabApproval>(e =>
+        {
+            e.ToTable("lab_approvals");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.CreatedAt).HasDefaultValueSql("now()");
+        });
+
+        modelBuilder.Entity<TrainingAuthorization>(e =>
+        {
+            e.ToTable("training_authorizations");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.CreatedAt).HasDefaultValueSql("now()");
         });
     }
 }

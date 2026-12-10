@@ -1,3 +1,5 @@
+using Bookademic.Booking.Contracts;
+using Bookademic.Lab.Eligibility;
 using Bookademic.Lab.Persistence;
 using Bookademic.Lab.Services;
 using Bookademic.SharedKernel.Persistence;
@@ -11,7 +13,7 @@ public static class LabModule
     public static IServiceCollection AddLabModule(this IServiceCollection services)
     {
         services.AddModuleDbContext<LabDbContext>(LabDbContext.SchemaName);
-        // US-06 Mürsel: services.AddScoped<IEligibilityPolicy, LabEligibilityPolicy>();
+        services.AddScoped<IEligibilityPolicy, LabEligibilityPolicy>();   // US-06 Mürsel
         services.AddScoped<ResourceService>();   // US-11 Melih
         return services;
     }
