@@ -21,6 +21,10 @@ public static class IdentityModule
         services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();   // PBKDF2 (ADR-0002 §2)
         services.AddScoped<RegistrationService>();
 
+        // US-02 login, JWT issuing, GET /users/me
+        services.AddSingleton<JwtTokenIssuer>();
+        services.AddScoped<LoginService>();
+
         // US-04 Mehmet: services.AddScoped<IEventHandler<ReservationStatusChanged>, ...>(); etc.
         return services;
     }
