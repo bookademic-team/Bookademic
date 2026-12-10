@@ -11,6 +11,8 @@ import { api } from '../api/client';
 // 3. Tabs: authorizations (GET /training-authorizations) and the instructors' lab approvals (GET /lab-approvals, US-13).
 
 const RECORDABLE = ['APPROVED', 'COMPLETED'];
+// A training can be recorded once it has started and was approved (or is already completed).
+const canRecord = (r) => RECORDABLE.includes(r.status) && !dayjs(r.startsAt).isAfter(dayjs());
 const time = (iso) => dayjs(iso).format('HH:mm');
 const date = (d) => dayjs(d).format('DD MMM YYYY');
 const student = (r) => r.studentName ?? `Student ${r.studentId.slice(0, 8)}`;
@@ -139,13 +141,14 @@ export default function TrainingsPage() {
             description="The student will be authorized for this device category until the end of the semester."
             okText="Record"
             onConfirm={() => record(r)}
-            disabled={!RECORDABLE.includes(r.status)}
+            disabled={!canRecord(r)}
           >
             <Button
               type="primary"
               icon={<CheckCircleOutlined />}
               loading={recording === r.id}
-              disabled={!RECORDABLE.includes(r.status)}
+              disabled={!canRecord(r)}
+              title={RECORDABLE.includes(r.status) && !canRecord(r) ? 'The training has not started yet' : undefined}
             >
               Record training completed
             </Button>
