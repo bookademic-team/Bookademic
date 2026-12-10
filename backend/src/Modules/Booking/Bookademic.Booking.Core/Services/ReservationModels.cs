@@ -38,3 +38,31 @@ public sealed record ReservationDto(
     public static ReservationDto From(ReservationSnapshot r) =>
         new(r.Id, r.Kind, r.ResourceId, r.OwnerId, r.StartsAt, r.EndsAt, r.Purpose, r.Status, r.CreatedAt);
 }
+
+/// <summary>Query string of GET /reservations (US-08 approval queue: ?kind=LAB&amp;status=PENDING).</summary>
+public sealed class ReservationFilter
+{
+    public ReservationKind? Kind { get; init; }
+    public ReservationStatus? Status { get; init; }
+    public DateTimeOffset? From { get; init; }
+    public DateTimeOffset? To { get; init; }
+}
+
+/// <summary>Body of POST /reservations/{id}/reject (OpenAPI <c>ReasonRequest</c>): 5–500 characters, else 400 VALIDATION_ERROR.</summary>
+public sealed class ReasonRequest
+{
+    [Required, StringLength(500, MinimumLength = 5)]
+    public string? Reason { get; init; }
+}
+
+/// <summary>One row of GET /reservations/{id}/history (OpenAPI <c>StatusChange</c>); From is null for the creation. (Of, not From: From is a property here.)</summary>
+public sealed record StatusChangeDto(
+    ReservationStatus? From,
+    ReservationStatus To,
+    Guid ChangedBy,
+    DateTimeOffset ChangedAt,
+    string? Reason)
+{
+    public static StatusChangeDto Of(Domain.StatusChange s) =>
+        new(s.FromStatus, s.ToStatus, s.ChangedBy, new DateTimeOffset(DateTime.SpecifyKind(s.ChangedAt, DateTimeKind.Utc)), s.Reason);
+}

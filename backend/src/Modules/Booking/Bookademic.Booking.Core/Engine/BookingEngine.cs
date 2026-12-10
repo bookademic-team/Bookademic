@@ -77,14 +77,48 @@ internal sealed partial class BookingEngine(
 
     // ---- US-08 (#12) – Mürsel ------------------------------------------------------------------
     public Task<ReservationSnapshot> ApproveAsync(Guid reservationId, Guid changedBy, CancellationToken ct = default) =>
-        throw new NotImplementedException("US-08 (#12) – Mürsel");
+        TransitionAsync(reservationId, ReservationStatus.APPROVED, changedBy, Cause.USER, reason: null, ct);
 
     public Task<ReservationSnapshot> RejectAsync(Guid reservationId, Guid changedBy, string reason, CancellationToken ct = default) =>
-        throw new NotImplementedException("US-08 (#12) – Mürsel");
+        TransitionAsync(reservationId, ReservationStatus.REJECTED, changedBy, Cause.USER, ReservationRules.RequireReason(reason), ct);
 
     // ---- used by US-14 (#18) and the ADR-0003 completion job – Mürsel --------------------------
     public Task<ReservationSnapshot> CompleteAsync(Guid reservationId, Guid changedBy, Cause cause, string? reason, CancellationToken ct = default) =>
-        throw new NotImplementedException("CompleteAsync – Mürsel (needed by US-14)");
+        TransitionAsync(reservationId, ReservationStatus.COMPLETED, changedBy, cause, ReservationRules.NormalizeReason(reason), ct);
+
+    /// <summary>
+    /// The one place that changes a status (approve, reject, complete; Sıla can use it for cancel too):
+    /// 404 if missing → 409 INVALID_STATE_TRANSITION if FR-M2-08 does not allow it → reservation UPDATE and
+    /// status_changes INSERT in one SaveChanges (FR-M2-09) → ReservationStatusChanged after commit (ADR-0003).
+    /// </summary>
+    private async Task<ReservationSnapshot> TransitionAsync(Guid reservationId, ReservationStatus to, Guid changedBy,
+        Cause cause, string? reason, CancellationToken ct)
+    {
+        var reservation = await db.Reservations.FirstOrDefaultAsync(r => r.Id == reservationId, ct)
+                          ?? throw DomainException.NotFound("Reservation not found.");
+
+        var from = reservation.Status;
+        var change = reservation.MoveTo(to, changedBy, reason);   // throws 409 if not allowed
+        db.StatusChanges.Add(change);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Someone else changed this reservation after we read it (e.g. two research assistants clicked at once).
+            // Nothing of ours was written; the other change wins.
+            db.Entry(change).State = EntityState.Detached;
+            db.Entry(reservation).State = EntityState.Detached;
+            throw DomainException.Conflict(ErrorCodes.InvalidStateTransition,
+                "The reservation was changed by someone else. Reload it and try again.");
+        }
+
+        await events.PublishAsync(new ReservationStatusChanged(reservation.Id, reservation.Kind, reservation.ResourceId,
+            reservation.OwnerId, from, to, changedBy, cause, reason, clock.GetUtcNow()), ct);
+
+        return reservation.ToSnapshot();
+    }
 
     // ---- read methods (skeleton, so M3/M4 can build on them from day one) -----------------------
     public async Task<ReservationSnapshot?> GetAsync(Guid reservationId, CancellationToken ct = default)
