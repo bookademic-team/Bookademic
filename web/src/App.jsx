@@ -7,6 +7,7 @@ import LoginPage from './pages/LoginPage';
 import NotFoundPage from './pages/NotFoundPage';
 import PlaceholderPage from './pages/PlaceholderPage';
 import ResourceManagementPage from './pages/ResourceManagementPage';
+import TrainingsPage from './pages/TrainingsPage';
 import ProtectedRoute from './routes/ProtectedRoute';
 
 const guard = (el, roles) => <ProtectedRoute roles={roles}>{el}</ProtectedRoute>;
@@ -25,7 +26,7 @@ export default function App() {
         <Route path="lab/reserve" element={guard(<PlaceholderPage title="Reserve lab equipment" story="US-06" />, [STUDENT])} />
         <Route path="lab/requests" element={guard(<PlaceholderPage title="Lab requests" story="US-08" />, [RESEARCH_ASSISTANT, ADMIN])} />
         <Route path="lab-approvals" element={guard(<LabApprovalsPage />, [INSTRUCTOR])} />
-        <Route path="trainings" element={guard(<PlaceholderPage title="Trainings" story="US-14" />, [RESEARCH_ASSISTANT])} />
+        <Route path="trainings" element={guard(<TrainingsPage />, [RESEARCH_ASSISTANT])} />
         <Route path="resources/manage" element={guard(<ResourceManagementPage />, [RESEARCH_ASSISTANT, ADMIN])} />
         <Route path="office-hours/weekly" element={guard(<PlaceholderPage title="My office hours" story="US-17" />, STAFF)} />
         <Route path="office-hours/book" element={guard(<PlaceholderPage title="Book appointment" story="US-18" />, [STUDENT])} />

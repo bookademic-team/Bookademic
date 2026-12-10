@@ -16,6 +16,8 @@ export const ERROR_MESSAGES = {
   SCHEDULE_OVERLAP: 'This time range overlaps with one of your existing office hours.',
   NO_AVAILABLE_SLOT: 'There is no free slot left in the selected support hour.',
   DUPLICATE_SERIAL_NUMBER: 'A resource with this serial number already exists.',
+  NOT_A_TRAINING_APPOINTMENT: 'Only a training appointment can be recorded as a completed training.',
+  TRAINING_ALREADY_GRANTED: 'This student is already authorized for this device category.',
 };
 const FALLBACK_MESSAGE = 'Something went wrong. Please try again.';
 
