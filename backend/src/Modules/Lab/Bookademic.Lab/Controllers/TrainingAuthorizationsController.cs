@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Bookademic.Lab.Controllers;
 
 /// <summary>
-/// OpenAPI tag M3. GET, POST /training-authorizations – US-14 Melih (LabManagers; IBookingEngine.CompleteAsync).
+/// OpenAPI tag M3. GET, POST /training-authorizations – US-14 Melih (RESEARCH_ASSISTANT; IBookingEngine.CompleteAsync).
 /// Pattern: thin controller → Service (rules + LINQ) → DbContext. See backend/README.md "Writing a story".
 /// Every action needs a token unless it has [AllowAnonymous] (fallback policy, ADR-0002).
 /// </summary>
@@ -17,11 +17,12 @@ public class TrainingAuthorizationsController(TrainingService trainings) : Contr
 {
     /// <summary>
     /// grantTrainingAuthorization – 201; 400 VALIDATION_ERROR / NOT_A_TRAINING_APPOINTMENT; 401;
-    /// 403 FORBIDDEN (not a lab manager, or not the host of the training); 404 NOT_FOUND;
-    /// 409 TRAINING_ALREADY_GRANTED (same student and category), INVALID_STATE_TRANSITION (training not approved).
+    /// 403 FORBIDDEN (not a research assistant, or not the host of the training); 404 NOT_FOUND;
+    /// 409 TRAINING_ALREADY_GRANTED (same student and category), INVALID_STATE_TRANSITION (training not approved or not started yet).
+    /// Only RESEARCH_ASSISTANT, as in OpenAPI and SRS FR-M3-07: an admin never hosts a training, so it could only get 403.
     /// </summary>
     [HttpPost]
-    [Authorize(Policy = Policies.LabManagers)]
+    [Authorize(Roles = Roles.ResearchAssistant)]
     public async Task<ActionResult<TrainingAuthorizationDto>> Grant(NewTrainingAuthorization request, CancellationToken ct)
     {
         var granted = await trainings.GrantAsync(request.AppointmentId!.Value, User.GetUserId(), ct);

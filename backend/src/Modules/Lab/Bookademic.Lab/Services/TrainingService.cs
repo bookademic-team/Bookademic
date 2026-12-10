@@ -30,8 +30,11 @@ public sealed class TrainingService(
     IConfiguration configuration,
     TimeProvider clock)
 {
-    /// <summary>appsettings: "Lab": { "SemesterEndsOn": "2027-01-31" } – the configured end of the current semester.</summary>
-    public const string SemesterEndKey = "Lab:SemesterEndsOn";
+    /// <summary>
+    /// appsettings: "Semester": { "EndDate": "2027-01-31" }, environment variable Semester__EndDate (SRS FR-M3-07, C5) –
+    /// the configured end of the current semester.
+    /// </summary>
+    public const string SemesterEndKey = "Semester:EndDate";
 
     public async Task<TrainingAuthorizationDto> GrantAsync(Guid appointmentId, Guid researchAssistantId, CancellationToken ct)
     {
@@ -41,7 +44,7 @@ public sealed class TrainingService(
                           ?? throw DomainException.NotFound("Appointment not found.");
 
         TrainingRules.EnsureCanRecord(appointment.Type, appointment.HostId, appointment.DeviceCategory, researchAssistantId);
-        TrainingRules.EnsureMeetingTookPlace(reservation.Status);
+        TrainingRules.EnsureMeetingTookPlace(reservation.Status, reservation.StartsAt, clock.GetUtcNow());
 
         var category = appointment.DeviceCategory!.Trim();
         var today = Istanbul.Today(clock);
@@ -139,12 +142,18 @@ public static class TrainingRules
                 "Only a training appointment can produce a training authorization.");
     }
 
-    /// <summary>The training must be APPROVED (it becomes COMPLETED now) or already COMPLETED; otherwise 409.</summary>
-    public static void EnsureMeetingTookPlace(ReservationStatus status)
+    /// <summary>
+    /// The training must be APPROVED (it becomes COMPLETED now) or already COMPLETED, and it must have started
+    /// (a training next week cannot be recorded as completed today); otherwise 409 INVALID_STATE_TRANSITION.
+    /// </summary>
+    public static void EnsureMeetingTookPlace(ReservationStatus status, DateTimeOffset startsAt, DateTimeOffset now)
     {
         if (status is not (ReservationStatus.APPROVED or ReservationStatus.COMPLETED))
             throw DomainException.Conflict(ErrorCodes.InvalidStateTransition,
                 "Only an approved or completed training can be recorded.");
+        if (startsAt > now)
+            throw DomainException.Conflict(ErrorCodes.InvalidStateTransition,
+                "A training can only be recorded after it has started.");
     }
 }
 
@@ -152,7 +161,7 @@ public static class TrainingRules
 public static class SemesterEnd
 {
     /// <summary>
-    /// The configured semester end (Lab:SemesterEndsOn) when it is set and not in the past.
+    /// The configured semester end (Semester:EndDate) when it is set and not in the past.
     /// Otherwise the usual end of the running semester: 30 June for Feb–Jun, 31 January for Jul–Jan.
     /// </summary>
     public static DateOnly For(DateOnly today, string? configured)
