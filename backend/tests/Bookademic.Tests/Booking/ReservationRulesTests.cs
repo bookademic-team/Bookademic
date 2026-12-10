@@ -39,6 +39,36 @@ public class ReservationRulesTests
         ex.Code.ShouldBe(ErrorCodes.InvalidInterval);
     }
 
+    // ---- US-07 (#11): the exact boundaries of the interval rule (test-plan §3.1, NFR-REL-02) ----------
+
+    [Fact]
+    public void Start_one_tick_in_the_past_is_400_INVALID_INTERVAL()
+    {
+        var ex = Should.Throw<DomainException>(() =>
+            ReservationRules.EnsureValidInterval(Now.AddTicks(-1), Now.AddHours(1), Now));
+
+        ex.Status.ShouldBe(400);
+        ex.Code.ShouldBe(ErrorCodes.InvalidInterval);
+    }
+
+    [Fact]
+    public void Start_one_minute_in_the_future_is_valid() =>
+        Should.NotThrow(() => ReservationRules.EnsureValidInterval(Now.AddMinutes(1), Now.AddHours(1), Now));
+
+    [Fact]
+    public void End_one_tick_after_start_is_the_shortest_valid_interval() =>
+        Should.NotThrow(() => ReservationRules.EnsureValidInterval(Now.AddHours(1), Now.AddHours(1).AddTicks(1), Now));
+
+    [Fact]
+    public void Interval_check_compares_instants_not_local_clock_times()
+    {
+        // 09:59 Istanbul (UTC+3) is one minute before Now (07:00 UTC = 10:00 Istanbul), even though 09:59 > 07:00.
+        var start = new DateTimeOffset(2030, 1, 7, 9, 59, 0, TimeSpan.FromHours(3));
+        var ex = Should.Throw<DomainException>(() => ReservationRules.EnsureValidInterval(start, start.AddHours(1), Now));
+
+        ex.Code.ShouldBe(ErrorCodes.InvalidInterval);
+    }
+
     [Theory]
     [InlineData(null, null)]
     [InlineData("", null)]
