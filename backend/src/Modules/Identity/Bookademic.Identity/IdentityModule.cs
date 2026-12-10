@@ -1,5 +1,9 @@
+using Bookademic.Identity.Domain;
 using Bookademic.Identity.Persistence;
+using Bookademic.Identity.Services;
 using Bookademic.SharedKernel.Persistence;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Bookademic.Identity;
@@ -10,8 +14,14 @@ public static class IdentityModule
     public static IServiceCollection AddIdentityModule(this IServiceCollection services)
     {
         services.AddModuleDbContext<IdentityDbContext>(IdentityDbContext.SchemaName);
+
+        // US-01 register
+        services.AddOptions<RegistrationOptions>().BindConfiguration(RegistrationOptions.SectionName);
+        services.AddSingleton<EmailDomainPolicy>();
+        services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();   // PBKDF2 (ADR-0002 §2)
+        services.AddScoped<RegistrationService>();
+
         // US-04 Mehmet: services.AddScoped<IEventHandler<ReservationStatusChanged>, ...>(); etc.
-        // Register your services here, e.g. services.AddScoped<ResourceService>();
         return services;
     }
 }
