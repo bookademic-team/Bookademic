@@ -20,4 +20,23 @@ public static class ReservationRules
     /// <summary>An empty or blank purpose means "no purpose"; otherwise surrounding spaces are removed.</summary>
     public static string? NormalizePurpose(string? purpose) =>
         string.IsNullOrWhiteSpace(purpose) ? null : purpose.Trim();
+
+    /// <summary>US-08 / US-20: a rejection or cancellation reason of 5–500 characters (after trimming), else 400 VALIDATION_ERROR.</summary>
+    public static string RequireReason(string? reason)
+    {
+        var trimmed = reason?.Trim() ?? "";
+        if (trimmed.Length is < 5 or > 500)
+            throw DomainException.BadRequest(ErrorCodes.ValidationError, "reason must be 5–500 characters.");
+        return trimmed;
+    }
+
+    /// <summary>An optional reason: blank means none, otherwise trimmed; longer than 500 → 400 VALIDATION_ERROR.</summary>
+    public static string? NormalizeReason(string? reason)
+    {
+        if (string.IsNullOrWhiteSpace(reason)) return null;
+        var trimmed = reason.Trim();
+        if (trimmed.Length > 500)
+            throw DomainException.BadRequest(ErrorCodes.ValidationError, "reason must be at most 500 characters.");
+        return trimmed;
+    }
 }
