@@ -52,15 +52,16 @@ public static class LabAppointmentFixture
 
     /// <summary>
     /// An appointment as M4 (lookup) and M2 (reservation with the given status) see it.
-    /// Each call uses its own slot id and time, so tests never overlap each other.
+    /// Each call uses its own slot id and time, so tests never overlap each other. By default the appointment is in the
+    /// future; <paramref name="startsAt"/> sets the start (US-14: a training is recorded only after it has started).
     /// </summary>
     public static async Task<AppointmentInfo> CreateAppointmentAsync(ApiFactory api, Guid hostId, Guid studentId,
-        ScheduleType type, ReservationStatus status, string? deviceCategory = null)
+        ScheduleType type, ReservationStatus status, string? deviceCategory = null, DateTimeOffset? startsAt = null)
     {
-        var startsAt = DateTimeOffset.UtcNow.AddDays(1).AddMinutes(Random.Shared.Next(0, 500_000));
+        var start = startsAt ?? DateTimeOffset.UtcNow.AddDays(1).AddMinutes(Random.Shared.Next(0, 500_000));
         var info = new AppointmentInfo(Guid.NewGuid(), Guid.NewGuid(), hostId, studentId, type,
             type == ScheduleType.TRAINING ? deviceCategory ?? "Oscilloscope" : deviceCategory,
-            startsAt, startsAt.AddMinutes(20));
+            start, start.AddMinutes(20));
 
         await using var scope = App(api).Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<BookingDbContext>();

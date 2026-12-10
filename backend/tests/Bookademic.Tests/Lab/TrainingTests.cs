@@ -38,11 +38,25 @@ public class TrainingRulesTests
         e.Code.ShouldBe(ErrorCodes.Forbidden);
     }
 
+    private static readonly DateTimeOffset Now = new(2026, 12, 11, 10, 0, 0, TimeSpan.Zero);
+
     [Theory]
     [InlineData(ReservationStatus.APPROVED)]
     [InlineData(ReservationStatus.COMPLETED)]
-    public void An_approved_or_completed_training_can_be_recorded(ReservationStatus status) =>
-        Should.NotThrow(() => TrainingRules.EnsureMeetingTookPlace(status));
+    public void An_approved_or_completed_training_that_has_started_can_be_recorded(ReservationStatus status)
+    {
+        Should.NotThrow(() => TrainingRules.EnsureMeetingTookPlace(status, Now.AddHours(-1), Now));
+        Should.NotThrow(() => TrainingRules.EnsureMeetingTookPlace(status, Now, Now));   // starts right now
+    }
+
+    [Fact]
+    public void A_training_that_has_not_started_yet_is_409()
+    {
+        var e = Should.Throw<DomainException>(() =>
+            TrainingRules.EnsureMeetingTookPlace(ReservationStatus.APPROVED, Now.AddDays(7), Now));
+        e.Status.ShouldBe(409);
+        e.Code.ShouldBe(ErrorCodes.InvalidStateTransition);
+    }
 
     [Theory]
     [InlineData(ReservationStatus.PENDING)]
@@ -50,7 +64,7 @@ public class TrainingRulesTests
     [InlineData(ReservationStatus.CANCELLED)]
     public void A_training_that_did_not_take_place_is_409(ReservationStatus status)
     {
-        var e = Should.Throw<DomainException>(() => TrainingRules.EnsureMeetingTookPlace(status));
+        var e = Should.Throw<DomainException>(() => TrainingRules.EnsureMeetingTookPlace(status, Now.AddHours(-1), Now));
         e.Status.ShouldBe(409);
         e.Code.ShouldBe(ErrorCodes.InvalidStateTransition);
     }

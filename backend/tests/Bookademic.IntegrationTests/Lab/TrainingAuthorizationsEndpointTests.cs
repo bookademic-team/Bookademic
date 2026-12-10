@@ -38,9 +38,13 @@ public class TrainingAuthorizationsEndpointTests(ApiFactory api)
         (await JsonOf(response)).GetProperty("code").GetString().ShouldBe(code);
     }
 
+    /// <summary>A training that has already started (a random time in the last days), so it can be recorded.</summary>
+    private static DateTimeOffset Past() => DateTimeOffset.UtcNow.AddHours(-1).AddMinutes(-Random.Shared.Next(0, 500_000));
+
     private Task<AppointmentInfo> Training(Guid assistant, Guid student, string category,
-        ReservationStatus status = ReservationStatus.APPROVED) =>
-        LabAppointmentFixture.CreateAppointmentAsync(api, assistant, student, ScheduleType.TRAINING, status, category);
+        ReservationStatus status = ReservationStatus.APPROVED, DateTimeOffset? startsAt = null) =>
+        LabAppointmentFixture.CreateAppointmentAsync(api, assistant, student, ScheduleType.TRAINING, status, category,
+            startsAt ?? Past());
 
     private Task<HttpResponseMessage> Record(Guid assistant, Guid appointmentId) =>
         LabAppointmentFixture.ClientAs(api, Roles.ResearchAssistant, assistant).PostAsJsonAsync(Url, new { appointmentId });
@@ -94,7 +98,7 @@ public class TrainingAuthorizationsEndpointTests(ApiFactory api)
     {
         var assistant = Guid.NewGuid();
         var appointment = await LabAppointmentFixture.CreateAppointmentAsync(api, assistant, Guid.NewGuid(), type,
-            ReservationStatus.APPROVED);
+            ReservationStatus.APPROVED, startsAt: Past());
 
         var response = await Record(assistant, appointment.Id);
 
@@ -158,6 +162,18 @@ public class TrainingAuthorizationsEndpointTests(ApiFactory api)
     }
 
     [Fact]
+    public async Task A_training_that_has_not_started_yet_is_409_and_stays_APPROVED()
+    {
+        var assistant = Guid.NewGuid();
+        var nextWeek = await Training(assistant, Guid.NewGuid(), NewCategory(), startsAt: DateTimeOffset.UtcNow.AddDays(7));
+
+        var response = await Record(assistant, nextWeek.Id);
+
+        await ShouldBeProblem(response, HttpStatusCode.Conflict, "INVALID_STATE_TRANSITION");
+        (await StatusOf(nextWeek.Id)).ShouldBe(ReservationStatus.APPROVED);
+    }
+
+    [Fact]
     public async Task A_training_of_another_research_assistant_is_403()
     {
         var appointment = await Training(Guid.NewGuid(), Guid.NewGuid(), NewCategory());
@@ -185,6 +201,7 @@ public class TrainingAuthorizationsEndpointTests(ApiFactory api)
     [InlineData(Roles.Student)]
     [InlineData(Roles.Instructor)]
     [InlineData(Roles.Secretary)]
+    [InlineData(Roles.Admin)]       // OpenAPI and FR-M3-07: only RESEARCH_ASSISTANT records a training
     public async Task Other_roles_cannot_record_403(string role)
     {
         var response = await LabAppointmentFixture.ClientAs(api, role).PostAsJsonAsync(Url, new { appointmentId = Guid.NewGuid() });
