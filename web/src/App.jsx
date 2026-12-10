@@ -2,6 +2,7 @@ import { Route, Routes } from 'react-router-dom';
 import { ROLES, STAFF } from './auth/roles';
 import AppLayout from './layout/AppLayout';
 import HomePage from './pages/HomePage';
+import LabApprovalsPage from './pages/LabApprovalsPage';
 import LoginPage from './pages/LoginPage';
 import NotFoundPage from './pages/NotFoundPage';
 import PlaceholderPage from './pages/PlaceholderPage';
@@ -23,7 +24,7 @@ export default function App() {
         <Route path="lab" element={guard(<PlaceholderPage title="Lab catalog" story="US-12" />, [STUDENT])} />
         <Route path="lab/reserve" element={guard(<PlaceholderPage title="Reserve lab equipment" story="US-06" />, [STUDENT])} />
         <Route path="lab/requests" element={guard(<PlaceholderPage title="Lab requests" story="US-08" />, [RESEARCH_ASSISTANT, ADMIN])} />
-        <Route path="lab-approvals" element={guard(<PlaceholderPage title="Lab approvals" story="US-13" />, [INSTRUCTOR])} />
+        <Route path="lab-approvals" element={guard(<LabApprovalsPage />, [INSTRUCTOR])} />
         <Route path="trainings" element={guard(<PlaceholderPage title="Trainings" story="US-14" />, [RESEARCH_ASSISTANT])} />
         <Route path="resources/manage" element={guard(<ResourceManagementPage />, [RESEARCH_ASSISTANT, ADMIN])} />
         <Route path="office-hours/weekly" element={guard(<PlaceholderPage title="My office hours" story="US-17" />, STAFF)} />
