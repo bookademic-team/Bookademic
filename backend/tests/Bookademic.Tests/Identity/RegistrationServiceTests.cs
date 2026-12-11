@@ -80,6 +80,22 @@ public class RegistrationServiceTests
         (await db.Users.CountAsync()).ShouldBe(1);
     }
 
+    [Theory]
+    [InlineData("A ")]
+    [InlineData(" A")]
+    [InlineData("   ")]
+    public async Task A_name_that_is_too_short_once_trimmed_is_400_VALIDATION_ERROR(string fullName)
+    {
+        await using var db = IdentityTestDb.Create();
+
+        var e = await Should.ThrowAsync<DomainException>(() =>
+            Service(db).RegisterAsync(Request() with { FullName = fullName }, CancellationToken.None));
+
+        e.Status.ShouldBe(400);
+        e.Code.ShouldBe(ErrorCodes.ValidationError);
+        (await db.Users.CountAsync()).ShouldBe(0);
+    }
+
     [Fact]
     public void UserDto_never_carries_the_password_hash() =>
         typeof(UserDto).GetProperties().Select(p => p.Name).ShouldBe(["Id", "Email", "FullName", "Role"]);

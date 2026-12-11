@@ -78,6 +78,8 @@ public class RegisterTests(ApiFactory api)
     [InlineData("not-an-email", "CorrectHorse42!", "Ayşe Yılmaz")]
     [InlineData("x@ankarabilim.edu.tr", "short", "Ayşe Yılmaz")]
     [InlineData("x@ankarabilim.edu.tr", "CorrectHorse42!", "A")]
+    [InlineData("x@ankarabilim.edu.tr", "CorrectHorse42!", "A ")]     // too short once trimmed
+    [InlineData("x@ankarabilim.edu.tr", "CorrectHorse42!", "  ")]
     public async Task Invalid_fields_are_400_VALIDATION_ERROR(string email, string password, string fullName)
     {
         var response = await api.CreateClient().PostAsJsonAsync(Url, Body(email, password, fullName));
