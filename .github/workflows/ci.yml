@@ -1,6 +1,7 @@
 # EN-04 (#4): build, test and coverage gate on every pull request.
 # Backend: .NET 10 build + all test projects; the 50% line coverage gate is measured
 # from the unit and integration tests together (architecture tests run but are not counted).
+# The unit-only number is shown separately in the run summary (informational, not a gate).
 # Coverage excludes Bookademic.Api and *.Contracts (see .github/coverlet.runsettings).
 # Web: npm ci + lint + build.
 name: CI
@@ -21,6 +22,7 @@ concurrency:
 
 env:
   COVERAGE_THRESHOLD: 50
+  REPORTGENERATOR_VERSION: 5.6.3
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
 
@@ -69,7 +71,7 @@ jobs:
           --configuration Release --no-build
           --collect:"XPlat Code Coverage"
           --settings ../.github/coverlet.runsettings
-          --results-directory ./TestResults/coverage
+          --results-directory ./TestResults/coverage/unit
           --logger "trx;LogFilePrefix=unit"
 
       - name: Integration tests with coverage
@@ -79,7 +81,7 @@ jobs:
           --configuration Release --no-build
           --collect:"XPlat Code Coverage"
           --settings ../.github/coverlet.runsettings
-          --results-directory ./TestResults/coverage
+          --results-directory ./TestResults/coverage/integration
           --logger "trx;LogFilePrefix=integration"
 
       # Architecture tests only inspect assemblies; they must pass but add nothing to coverage.
@@ -94,12 +96,25 @@ jobs:
       - name: Merge coverage reports
         if: steps.detect.outputs.present == 'true' && !cancelled()
         run: |
-          dotnet tool install --global dotnet-reportgenerator-globaltool
+          dotnet tool install --global dotnet-reportgenerator-globaltool --version "$REPORTGENERATOR_VERSION"
           reportgenerator \
             -reports:"TestResults/coverage/**/coverage.cobertura.xml" \
             -targetdir:"coverage" \
             -reporttypes:"Cobertura;MarkdownSummaryGithub;HtmlInline"
+          echo "## Coverage gate: unit + integration tests" >> "$GITHUB_STEP_SUMMARY"
           cat coverage/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"
+
+      # Informational only: the rubric asks for unit-test coverage, so the unit-only number is reported too.
+      - name: Unit-only coverage summary (informational)
+        if: steps.detect.outputs.present == 'true' && !cancelled()
+        continue-on-error: true
+        run: |
+          reportgenerator \
+            -reports:"TestResults/coverage/unit/**/coverage.cobertura.xml" \
+            -targetdir:"coverage/unit-only" \
+            -reporttypes:"MarkdownSummaryGithub"
+          echo "## Unit tests only (informational)" >> "$GITHUB_STEP_SUMMARY"
+          cat coverage/unit-only/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Enforce coverage threshold
         if: steps.detect.outputs.present == 'true' && !cancelled()
