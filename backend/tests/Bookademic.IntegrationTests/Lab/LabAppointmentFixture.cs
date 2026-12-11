@@ -3,7 +3,9 @@ using System.Net.Http.Headers;
 using Bookademic.Booking.Contracts;
 using Bookademic.Booking.Core.Domain;
 using Bookademic.Booking.Core.Persistence;
+using Bookademic.Lab.Contracts;
 using Bookademic.OfficeHours.Contracts;
+using Bookademic.SharedKernel.Events;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -12,7 +14,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Bookademic.IntegrationTests.Lab;
 
 /// <summary>
-/// The API with a fake M4 appointment lookup, for US-13 and US-14. The appointment status lives in M2 (the appointment id
+/// The API with a fake M4 appointment lookup, for US-13 and US-14 (and a recorder for TrainingGranted). The appointment status lives in M2 (the appointment id
 /// is the reservation id), so a test writes a real booking.reservations row and registers the M4 view of it here.
 /// This keeps the M3 tests independent of the M4 tables (US-17/US-18) while M2 is still the real one.
 /// </summary>
@@ -31,6 +33,9 @@ public static class LabAppointmentFixture
             {
                 services.RemoveAll<IAppointmentLookup>();
                 services.AddSingleton<IAppointmentLookup>(Lookup);
+                // US-14: see the TrainingGranted events that M1 will use for notifications (US-04).
+                services.AddSingleton<TrainingGrantedRecorder>();
+                services.AddScoped<IEventHandler<TrainingGranted>>(sp => sp.GetRequiredService<TrainingGrantedRecorder>());
             }));
         }
     }
@@ -47,15 +52,16 @@ public static class LabAppointmentFixture
 
     /// <summary>
     /// An appointment as M4 (lookup) and M2 (reservation with the given status) see it.
-    /// Each call uses its own slot id and time, so tests never overlap each other.
+    /// Each call uses its own slot id and time, so tests never overlap each other. By default the appointment is in the
+    /// future; <paramref name="startsAt"/> sets the start (US-14: a training is recorded only after it has started).
     /// </summary>
     public static async Task<AppointmentInfo> CreateAppointmentAsync(ApiFactory api, Guid hostId, Guid studentId,
-        ScheduleType type, ReservationStatus status, string? deviceCategory = null)
+        ScheduleType type, ReservationStatus status, string? deviceCategory = null, DateTimeOffset? startsAt = null)
     {
-        var startsAt = DateTimeOffset.UtcNow.AddDays(1).AddMinutes(Random.Shared.Next(0, 500_000));
+        var start = startsAt ?? DateTimeOffset.UtcNow.AddDays(1).AddMinutes(Random.Shared.Next(0, 500_000));
         var info = new AppointmentInfo(Guid.NewGuid(), Guid.NewGuid(), hostId, studentId, type,
             type == ScheduleType.TRAINING ? deviceCategory ?? "Oscilloscope" : deviceCategory,
-            startsAt, startsAt.AddMinutes(20));
+            start, start.AddMinutes(20));
 
         await using var scope = App(api).Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<BookingDbContext>();
