@@ -36,6 +36,8 @@ public class RegisterTests(ApiFactory api)
         body.RootElement.GetProperty("role").GetString().ShouldBe("STUDENT");
         Guid.TryParse(body.RootElement.GetProperty("id").GetString(), out _).ShouldBeTrue();
         body.RootElement.TryGetProperty("passwordHash", out _).ShouldBeFalse();
+        response.Headers.Location?.OriginalString
+            .ShouldBe($"/api/v1/users/{body.RootElement.GetProperty("id").GetString()}");
     }
 
     [Fact]

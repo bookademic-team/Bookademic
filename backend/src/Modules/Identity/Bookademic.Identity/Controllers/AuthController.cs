@@ -21,6 +21,6 @@ public class AuthController(RegistrationService registration) : ControllerBase
     public async Task<ActionResult<UserDto>> Register(RegisterRequest request, CancellationToken ct)
     {
         var user = await registration.RegisterAsync(request, ct);
-        return Created($"{ApiRoutes.Prefix}/users/{user.Id}", user);
+        return Created($"/{ApiRoutes.Prefix}/users/{user.Id}", user);
     }
 }
