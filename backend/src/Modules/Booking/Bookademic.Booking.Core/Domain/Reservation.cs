@@ -1,4 +1,5 @@
 using Bookademic.Booking.Contracts;
+using Bookademic.SharedKernel.Errors;
 using NpgsqlTypes;
 
 namespace Bookademic.Booking.Core.Domain;
@@ -6,7 +7,7 @@ namespace Bookademic.Booking.Core.Domain;
 /// <summary>
 /// booking.reservations: one row for every lab reservation AND every appointment (database.md §2.2).
 /// Period is a half-open [start, end) tstzrange in UTC; the EXCLUDE constraint works on it.
-/// State transitions are added in US-06 / US-08 / US-09 (state table: docs/architecture/uml.md).
+/// The allowed status changes are in <see cref="MoveTo"/> (state table: docs/architecture/uml.md, FR-M2-08).
 /// </summary>
 public sealed class Reservation
 {
@@ -35,6 +36,36 @@ public sealed class Reservation
 
     public DateTimeOffset StartsAt => new(DateTime.SpecifyKind(Period.LowerBound, DateTimeKind.Utc));
     public DateTimeOffset EndsAt => new(DateTime.SpecifyKind(Period.UpperBound, DateTimeKind.Utc));
+
+    /// <summary>
+    /// FR-M2-08: the only status changes the system allows. Anything else → 409 INVALID_STATE_TRANSITION.
+    /// Used by approve/reject (US-08), cancel (US-09), complete (US-14, ADR-0003) and check-in (US-15).
+    /// </summary>
+    private static readonly Dictionary<ReservationStatus, ReservationStatus[]> AllowedTransitions = new()
+    {
+        [ReservationStatus.PENDING] = [ReservationStatus.APPROVED, ReservationStatus.REJECTED, ReservationStatus.CANCELLED],
+        [ReservationStatus.APPROVED] = [ReservationStatus.CHECKED_IN, ReservationStatus.CANCELLED, ReservationStatus.COMPLETED],
+        [ReservationStatus.CHECKED_IN] = [ReservationStatus.COMPLETED],
+        // REJECTED, CANCELLED and COMPLETED are final.
+    };
+
+    public static bool CanMove(ReservationStatus from, ReservationStatus to) =>
+        AllowedTransitions.TryGetValue(from, out var targets) && targets.Contains(to);
+
+    /// <summary>
+    /// Changes the status and returns the history row for it (FR-M2-09). The caller adds the row and saves both
+    /// in one SaveChanges, so the change and its history are always written together.
+    /// </summary>
+    public StatusChange MoveTo(ReservationStatus to, Guid changedBy, string? reason)
+    {
+        if (!CanMove(Status, to))
+            throw DomainException.Conflict(ErrorCodes.InvalidStateTransition,
+                $"A {Status} reservation cannot become {to}.");
+
+        var change = new StatusChange(Id, Status, to, changedBy, reason);
+        Status = to;
+        return change;
+    }
 
     public ReservationSnapshot ToSnapshot() =>
         new(Id, Kind, ResourceId, OwnerId, StartsAt, EndsAt, Purpose, Status,

@@ -79,7 +79,7 @@ Edit only the paths you own. If your story needs a change in a path you do not o
 | `tests/Bookademic.Tests/<Module>/**` | Each story owner, for their own story | **Mirac (US-07)**: `Booking/` conflict-engine tests. |
 | `tests/Bookademic.IntegrationTests/**` | Mürsel (`ApiFactory`) | **Mirac (US-07)**: concurrency test in `Booking/`. Everyone may add tests for their own endpoints. |
 | `tests/Bookademic.ArchitectureTests/**` | Mürsel | Do not weaken a rule to make your PR pass. Fix the reference instead. |
-| SQL files: `<Module>/Persistence/Sql/` | Owner of that module's tables | Only the module owner adds files (see below). |
+| SQL files: `<Module>/Persistence/Sql/` and `/Seed/` | **Whoever owns the table** (column "Owner" in the number table below) | A file is added only by the owner of the tables in it, with the number reserved for it. Two people may add files to the same module (e.g. Melih and Mürsel in Lab). |
 
 ## Rules (checked in review and partly in CI)
 
@@ -136,24 +136,44 @@ The controller gets the service through its constructor: `public partial class R
 
 We do **not** use EF Core migrations. Every table is written by hand in PostgreSQL, so anyone can read it and explain it.
 
-- Each module has `Persistence/Sql/`, with files named `000_…sql`, `001_…sql`, `002_…sql`, …
-- At API startup (`docker compose up`, `dotnet run`, the integration tests), `SqlScriptRunner` runs the files that have not run yet, in name order, each in one transaction, and records them in `public.schema_versions`.
+- Each module has `Persistence/Sql/` (schema) and may have `Persistence/Seed/` (demo data). Files are named `NNN_lowercase_name.sql`: three digits, an underscore, lowercase letters, digits and underscores.
+- At API startup (`docker compose up`, `dotnet run`, the integration tests), `SqlScriptRunner` runs the files that have not run yet, in name order, each in one transaction, and records them with a SHA-256 checksum in `public.schema_versions`. All schema files of all modules run before any seed file.
 - EF Core is used only to **map C# classes to these tables** (`ConfigureModel` in the module's DbContext) and to write queries in LINQ. C# names become snake_case automatically (`ResourceId` → `resource_id`), so they match the SQL.
 
-**Adding a table (module owners only):**
+### Rules for SQL files
 
-1. Create the next file in your module, e.g. `src/Modules/Lab/Bookademic.Lab/Persistence/Sql/001_create_resources.sql`. Write `CREATE TABLE lab.resources (…)` with the columns, `CHECK`s and indexes from `docs/architecture/database.md`. Name constraints the same way as `001_create_booking_tables.sql` (`pk_…`, `ck_…`, `fk_…`, `ix_…`).
-2. Add the C# class and map it in your DbContext: `modelBuilder.Entity<Resource>(e => { e.ToTable("resources"); e.HasKey(x => x.Id); });`.
-3. Start the API (or run the tests). The file runs once.
+1. **Never edit a file that is already merged.** It has already run on everyone's database. If its content changes, the API **refuses to start** with a "checksum" message instead of silently skipping it. A change is a new file with the next number, e.g. `003_add_serial_number_to_resources.sql` with `ALTER TABLE …`. During your own PR, before merge, you may still edit your file; reset your local database with `docker compose down -v`.
+2. **Use the number reserved for your story** (table below). A new file that is not in the table takes the next free number after you pull `develop`. If two PRs end up with the same number, the test `No_two_files_of_a_module_share_a_number` fails and the PR merged second renumbers its file.
+3. **A file may only use tables from files with a lower number**, in its own module. Tables of other modules are referred to by id only (no foreign key across schemas, database.md §1).
+4. Constraint names follow `001_create_booking_tables.sql`: `pk_…`, `ck_…`, `fk_…`, `uq_…`, `ix_…`.
 
-**Never edit a file that is already merged.** It has already run on everyone's database and will not run again. To change a table, add a new file such as `002_add_serial_number_to_resources.sql` with `ALTER TABLE …`. If you need a clean database locally: `docker compose down -v`.
+### Reserved numbers
 
-To see what is in the database: `docker compose exec db psql -U bookademic -d bookademic`, then `\dt booking.*` or `SELECT * FROM public.schema_versions;`.
+| Module | File | Story | Owner |
+|---|---|---|---|
+| identity | `000_create_schema.sql` | skeleton | Mürsel |
+| identity | `001_create_users.sql` | US-01 | Mehmet |
+| identity | `002_create_notifications.sql` | US-04 | Mehmet |
+| booking | `001_create_booking_tables.sql` | skeleton | Mürsel |
+| booking | `002_…` and later | US-06, US-08, US-09 | Mürsel, Sıla (next free number) |
+| lab | `000_create_schema.sql` | skeleton | Mürsel |
+| lab | `001_create_resources.sql` | US-11 | Melih |
+| lab | `002_create_lab_approvals_and_training_authorizations.sql` | US-06 | Mürsel (US-13/US-14 Melih build on these) |
+| lab | `003_…` and later | US-13, US-14 | Melih (next free number) |
+| office_hours | `000_create_schema.sql` | skeleton | Mürsel |
+| office_hours | `001_create_schedules_and_slots.sql` | US-17 | Emir |
+| office_hours | `002_create_appointments.sql` | US-18 | Emir |
+| office_hours | `003_…` and later | US-19, US-20 | Emir, Mirac (next free number) |
 
-## First-time check of the skeleton (Mürsel, once)
+### Seed data (demo users and records)
 
-The skeleton was written where NuGet was not reachable, so this check runs once on a developer machine before the skeleton PR:
+Seed files are **not** schema: they hold synthetic demo data so the system can be shown after `docker compose up`.
 
-1. `cd backend && dotnet restore`. If a package version in `Directory.Packages.props` is not found, change it to the newest stable 10.0.x (or the newest stable version for test packages).
-2. `dotnet build && dotnet test`. All three test projects should be green; the integration tests need Docker running.
-3. `docker compose up --build` from the repository root, then `curl http://localhost:8080/health`.
+- They live in `Persistence/Seed/NNN_….sql` (same naming and checksum rules) and run **only when `Database:ApplySeedData` is true**: in Development (`appsettings.Development.json`) and in docker compose. They never run in the tests (tests create their own data) or anywhere else.
+- **Synthetic only (KVKK):** invented names and e-mails such as `student1@<school domain>`; never a real person. Passwords are stored as hashes, and the plain demo passwords are listed in the root README (demo users, #105).
+- Write them idempotently: `INSERT … ON CONFLICT (id) DO NOTHING` with fixed ids, so a seed file can be added later to a database that already has data.
+- The demo users are owned by **Mehmet** (US-01/US-02, `identity/Persistence/Seed/001_demo_users.sql`). Other owners add demo records for their own tables with the next free seed number of their module.
+
+### Looking at the database
+
+`docker compose up -d db`, then pgAdmin 4 (or DBeaver) on `localhost:5432`, database / user / password `bookademic`. `SELECT * FROM public.schema_versions;` shows which files have run.

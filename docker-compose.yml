@@ -32,6 +32,7 @@ services:
     # Applies the SQL files of every module (Persistence/Sql) at startup. Health: http://localhost:8080/health
     build: ./backend
     environment:
+      Database__ApplySeedData: "true"   # synthetic demo users and data (Persistence/Seed/*.sql)
       ASPNETCORE_URLS: http://+:8080
       ConnectionStrings__Default: Host=db;Port=5432;Database=${POSTGRES_DB:-bookademic};Username=${POSTGRES_USER:-bookademic};Password=${POSTGRES_PASSWORD:-bookademic}
       Smtp__Host: mailpit
