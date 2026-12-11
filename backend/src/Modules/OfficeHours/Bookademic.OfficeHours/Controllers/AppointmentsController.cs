@@ -1,4 +1,8 @@
+using Bookademic.Booking.Contracts;
+using Bookademic.OfficeHours.Services;
 using Bookademic.SharedKernel;
+using Bookademic.SharedKernel.Security;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Bookademic.OfficeHours.Controllers;
@@ -11,6 +15,30 @@ namespace Bookademic.OfficeHours.Controllers;
 /// </summary>
 [ApiController]
 [Route(ApiRoutes.Prefix + "/appointments")]
-public class AppointmentsController : ControllerBase
+public class AppointmentsController(AppointmentService service) : ControllerBase
 {
+    /// <summary>US-18: book a free slot with a topic. 201 APPROVED; 400 VALIDATION_ERROR / INVALID_INTERVAL;
+    /// 403; 404; 409 SLOT_UNAVAILABLE / DAILY_APPOINTMENT_LIMIT.</summary>
+    [HttpPost]
+    [Authorize(Roles = Roles.Student)]
+    public async Task<ActionResult<AppointmentDto>> Book(NewAppointment request, CancellationToken ct)
+    {
+        var created = await service.BookAsync(User.GetUserId(), request, ct);
+        return Created($"/{ApiRoutes.Prefix}/appointments/{created.Id}", created);
+    }
+
+    /// <summary>US-18: the caller's own appointments, ordered by start time. 400 INVALID_INTERVAL, 403.</summary>
+    [HttpGet("my")]
+    [Authorize(Roles = Roles.Student)]
+    public async Task<ActionResult<IReadOnlyList<AppointmentDto>>> My(
+        [FromQuery] DateTimeOffset? from, [FromQuery] DateTimeOffset? to, [FromQuery] ReservationStatus? status,
+        CancellationToken ct) =>
+        Ok(await service.ListMineAsync(User.GetUserId(), from, to, status, ct));
+
+    /// <summary>US-19: appointments on the caller's own hours for one date (Europe/Istanbul), ordered by start time;
+    /// cancelled ones are included and flagged by status. 400 VALIDATION_ERROR (date missing or not yyyy-MM-dd), 403.</summary>
+    [HttpGet("incoming")]
+    [Authorize(Policy = Policies.StaffOnly)]
+    public async Task<ActionResult<IReadOnlyList<AppointmentDto>>> Incoming([FromQuery] DateOnly? date, CancellationToken ct) =>
+        Ok(await service.ListIncomingAsync(User.GetUserId(), date, ct));
 }
