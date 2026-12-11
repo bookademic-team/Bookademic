@@ -1,4 +1,7 @@
+using Bookademic.Booking.Contracts;
+using Bookademic.OfficeHours.Contracts;
 using Bookademic.OfficeHours.Persistence;
+using Bookademic.OfficeHours.Services;
 using Bookademic.SharedKernel.Persistence;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -10,8 +13,11 @@ public static class OfficeHoursModule
     public static IServiceCollection AddOfficeHoursModule(this IServiceCollection services)
     {
         services.AddModuleDbContext<OfficeHoursDbContext>(OfficeHoursDbContext.SchemaName);
-        // US-18 Emir: services.AddScoped<IEligibilityPolicy, DailyAppointmentLimitPolicy>();
-        // US-18 Emir: services.AddScoped<IAppointmentLookup, AppointmentLookup>();
+        services.AddScoped<OfficeHourService>();   // US-17 Emir
+        services.AddScoped<DailyAppointmentLimitPolicy>();   // US-18 Emir
+        services.AddScoped<IEligibilityPolicy>(sp => sp.GetRequiredService<DailyAppointmentLimitPolicy>());
+        services.AddScoped<IAppointmentLookup, AppointmentLookup>();
+        services.AddScoped<AppointmentService>();
         // Register your services here, e.g. services.AddScoped<ResourceService>();
         return services;
     }

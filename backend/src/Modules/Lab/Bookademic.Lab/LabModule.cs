@@ -15,6 +15,8 @@ public static class LabModule
         services.AddModuleDbContext<LabDbContext>(LabDbContext.SchemaName);
         services.AddScoped<IEligibilityPolicy, LabEligibilityPolicy>();   // US-06 Mürsel
         services.AddScoped<ResourceService>();   // US-11 Melih
+        services.AddScoped<LabApprovalService>();   // US-13 Melih
+        services.AddScoped<TrainingService>();   // US-14 Melih
         return services;
     }
 }
