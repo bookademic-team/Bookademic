@@ -12,6 +12,8 @@
     <PackageReference Include="coverlet.collector" />
     <PackageReference Include="Shouldly" />
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <!-- Identity unit tests run the services on an in-memory DbContext (no Docker needed). -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />

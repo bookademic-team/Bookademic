@@ -1,11 +1,14 @@
 import { Route, Routes } from 'react-router-dom';
 import { ROLES, STAFF } from './auth/roles';
 import AppLayout from './layout/AppLayout';
+import BookAppointmentPage from './pages/BookAppointmentPage';
 import HomePage from './pages/HomePage';
 import LabApprovalsPage from './pages/LabApprovalsPage';
 import LoginPage from './pages/LoginPage';
 import NotFoundPage from './pages/NotFoundPage';
+import OfficeHoursPage from './pages/OfficeHoursPage';
 import PlaceholderPage from './pages/PlaceholderPage';
+import TodayAppointmentsPage from './pages/TodayAppointmentsPage';
 import ResourceManagementPage from './pages/ResourceManagementPage';
 import TrainingsPage from './pages/TrainingsPage';
 import ProtectedRoute from './routes/ProtectedRoute';
@@ -28,9 +31,9 @@ export default function App() {
         <Route path="lab-approvals" element={guard(<LabApprovalsPage />, [INSTRUCTOR])} />
         <Route path="trainings" element={guard(<TrainingsPage />, [RESEARCH_ASSISTANT])} />
         <Route path="resources/manage" element={guard(<ResourceManagementPage />, [RESEARCH_ASSISTANT, ADMIN])} />
-        <Route path="office-hours/weekly" element={guard(<PlaceholderPage title="My office hours" story="US-17" />, STAFF)} />
-        <Route path="office-hours/book" element={guard(<PlaceholderPage title="Book appointment" story="US-18" />, [STUDENT])} />
-        <Route path="office-hours/today" element={guard(<PlaceholderPage title="Today's appointments" story="US-19" />, STAFF)} />
+        <Route path="office-hours/weekly" element={guard(<OfficeHoursPage />, STAFF)} />
+        <Route path="office-hours/book" element={guard(<BookAppointmentPage />, [STUDENT])} />
+        <Route path="office-hours/today" element={guard(<TodayAppointmentsPage />, STAFF)} />
         <Route path="office-hours/cancellations" element={guard(<PlaceholderPage title="Office hour cancellations" story="US-20" />, [SECRETARY, ADMIN])} />
       </Route>
       <Route path="*" element={<NotFoundPage />} />

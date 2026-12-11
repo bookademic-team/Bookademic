@@ -1,4 +1,7 @@
+using Bookademic.Identity.Contracts;
+using Bookademic.Identity.Services;
 using Bookademic.SharedKernel;
+using Bookademic.SharedKernel.Security;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Bookademic.Identity.Controllers;
@@ -10,6 +13,10 @@ namespace Bookademic.Identity.Controllers;
 /// </summary>
 [ApiController]
 [Route(ApiRoutes.Prefix + "/users")]
-public class UsersController : ControllerBase
+public class UsersController(LoginService users) : ControllerBase
 {
+    /// <summary>US-02: the caller's User with role (the Web App routes by it); 401 without a valid token.</summary>
+    [HttpGet("me")]
+    public async Task<ActionResult<UserDto>> Me(CancellationToken ct) =>
+        Ok(await users.GetCurrentAsync(User.GetUserId(), ct));
 }
