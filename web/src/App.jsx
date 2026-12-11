@@ -2,6 +2,7 @@ import { Route, Routes } from 'react-router-dom';
 import { ROLES, STAFF } from './auth/roles';
 import AppLayout from './layout/AppLayout';
 import BookAppointmentPage from './pages/BookAppointmentPage';
+import CancelOfficeHourDayPage from './pages/CancelOfficeHourDayPage';
 import HomePage from './pages/HomePage';
 import LoginPage from './pages/LoginPage';
 import NotFoundPage from './pages/NotFoundPage';
@@ -32,7 +33,7 @@ export default function App() {
         <Route path="office-hours/weekly" element={guard(<OfficeHoursPage />, STAFF)} />
         <Route path="office-hours/book" element={guard(<BookAppointmentPage />, [STUDENT])} />
         <Route path="office-hours/today" element={guard(<TodayAppointmentsPage />, STAFF)} />
-        <Route path="office-hours/cancellations" element={guard(<PlaceholderPage title="Office hour cancellations" story="US-20" />, [SECRETARY, ADMIN])} />
+        <Route path="office-hours/cancellations" element={guard(<CancelOfficeHourDayPage />, [SECRETARY, ADMIN])} />
       </Route>
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
