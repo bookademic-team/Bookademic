@@ -15,8 +15,16 @@ public sealed class RegistrationService(
     IPasswordHasher<User> hasher,
     TimeProvider clock)
 {
+    public const int MinFullNameLength = 2;
+
     public async Task<UserDto> RegisterAsync(RegisterRequest request, CancellationToken ct)
     {
+        // [StringLength] counts spaces, but the name is stored trimmed: "A " would pass the attribute and
+        // then break ck_users_full_name in the database (500). Check the trimmed length here instead.
+        if (request.FullName.Trim().Length < MinFullNameLength)
+            throw DomainException.BadRequest(ErrorCodes.ValidationError,
+                $"fullName must have at least {MinFullNameLength} characters that are not spaces.");
+
         if (!domains.IsAllowed(request.Email))
             throw DomainException.BadRequest(ErrorCodes.EmailDomainNotAllowed, "Only school e-mail addresses can register.");
 
