@@ -4,6 +4,7 @@ import AppLayout from './layout/AppLayout';
 import HomePage from './pages/HomePage';
 import LoginPage from './pages/LoginPage';
 import NotFoundPage from './pages/NotFoundPage';
+import NotificationsPage from './pages/NotificationsPage';
 import PlaceholderPage from './pages/PlaceholderPage';
 import ResourceManagementPage from './pages/ResourceManagementPage';
 import ProtectedRoute from './routes/ProtectedRoute';
@@ -18,7 +19,7 @@ export default function App() {
       <Route path="/register" element={<PlaceholderPage title="Register" story="US-01" />} />
       <Route element={guard(<AppLayout />)}>
         <Route index element={<HomePage />} />
-        <Route path="notifications" element={<PlaceholderPage title="Notifications" story="US-04" />} />
+        <Route path="notifications" element={<NotificationsPage />} />
         <Route path="my-reservations" element={guard(<PlaceholderPage title="My reservations" story="US-09" />, [STUDENT])} />
         <Route path="lab" element={guard(<PlaceholderPage title="Lab catalog" story="US-12" />, [STUDENT])} />
         <Route path="lab/reserve" element={guard(<PlaceholderPage title="Reserve lab equipment" story="US-06" />, [STUDENT])} />

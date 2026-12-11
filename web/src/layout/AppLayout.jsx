@@ -2,6 +2,7 @@ import { LogoutOutlined } from '@ant-design/icons';
 import { Button, Layout, Menu, Space, Typography } from 'antd';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
+import NotificationBell from '../components/NotificationBell';
 import { MENU } from '../routes/menu';
 
 const { Header, Sider, Content } = Layout;
@@ -23,6 +24,7 @@ export default function AppLayout() {
       <Layout>
         <Header style={{ background: '#fff', display: 'flex', justifyContent: 'flex-end' }}>
           <Space>
+            <NotificationBell />
             <span>{user?.fullName ?? user?.email} ({user?.role})</span>
             <Button icon={<LogoutOutlined />} onClick={logout}>
               Sign out
