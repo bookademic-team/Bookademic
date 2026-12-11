@@ -11,6 +11,7 @@ namespace Bookademic.OfficeHours.Services;
 /// <summary>
 /// US-18 (#22): a student books a free slot with a topic (POST /appointments) and lists their own
 /// appointments (GET /appointments/my). Flow: docs/architecture/sequence/US-18.md.
+/// US-19 (#23): a host lists the appointments of one day (GET /appointments/incoming).
 /// </summary>
 public sealed class AppointmentService(
     OfficeHoursDbContext db,
@@ -104,6 +105,42 @@ public sealed class AppointmentService(
             var a = row.Appointment;
             result.Add(new AppointmentDto(a.Id, a.SlotId, row.Slot.ScheduleId, row.Slot.Type, a.HostId, a.StudentId,
                 a.Topic, row.Location, a.RelatedReservationId, row.Slot.StartsAt, row.Slot.EndsAt, reservation.Status));
+        }
+        return result;
+    }
+
+    /// <summary>
+    /// US-19 (#23), FR-M4-06: the appointments on the caller's own office, support and training hours on one
+    /// Europe/Istanbul date, ordered by start time, with topics. Cancelled ones are included and flagged by status;
+    /// a slot cancelled by a day cancellation (US-20) is reported as CANCELLED as well.
+    /// </summary>
+    public async Task<IReadOnlyList<AppointmentDto>> ListIncomingAsync(Guid hostId, DateOnly? date,
+        CancellationToken ct = default)
+    {
+        if (date is null)
+            throw DomainException.BadRequest(ErrorCodes.ValidationError, "The 'date' query parameter is required.");
+
+        var (dayStart, dayEnd) = DailyAppointmentLimitPolicy.IstanbulDay(date.Value);
+        var rows = await (
+                from s in db.Slots.AsNoTracking()
+                join a in db.Appointments.AsNoTracking() on s.Id equals a.SlotId
+                join h in db.Schedules.AsNoTracking() on s.ScheduleId equals h.Id
+                where s.HostId == hostId && a.HostId == hostId && s.StartsAt >= dayStart && s.StartsAt < dayEnd
+                orderby s.StartsAt
+                select new { Appointment = a, Slot = s, h.Location })
+            .ToListAsync(ct);
+
+        var result = new List<AppointmentDto>(rows.Count);
+        foreach (var row in rows)
+        {
+            // Status lives in M2; one host has only a handful of appointments a day, so one lookup each is fine.
+            var reservation = await booking.GetAsync(row.Appointment.Id, ct);
+            if (reservation is null) continue;
+            var status = row.Slot.CancelledAt is not null ? ReservationStatus.CANCELLED : reservation.Status;
+
+            var a = row.Appointment;
+            result.Add(new AppointmentDto(a.Id, a.SlotId, row.Slot.ScheduleId, row.Slot.Type, a.HostId, a.StudentId,
+                a.Topic, row.Location, a.RelatedReservationId, row.Slot.StartsAt, row.Slot.EndsAt, status));
         }
         return result;
     }
