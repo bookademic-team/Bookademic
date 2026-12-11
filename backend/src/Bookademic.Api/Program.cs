@@ -37,9 +37,10 @@ var app = builder.Build();
 
 AuthSetup.EnsureSigningKey(app.Configuration);
 
-// Creates/updates the tables from each module's Persistence/Sql/*.sql files (see README).
+// Creates/updates the tables from each module's Persistence/Sql/*.sql files and, only where
+// Database:ApplySeedData is true (Development, docker compose), loads Persistence/Seed/*.sql (see README).
 if (app.Configuration.GetValue("Database:ApplySqlOnStartup", true))
-    await app.Services.ApplySqlScriptsAsync();
+    await app.Services.ApplySqlScriptsAsync(includeSeedData: app.Configuration.GetValue("Database:ApplySeedData", false));
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();

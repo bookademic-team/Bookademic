@@ -1,3 +1,4 @@
+using Bookademic.Lab.Domain;
 using Bookademic.SharedKernel.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,9 +10,38 @@ public sealed class LabDbContext(DbContextOptions<LabDbContext> options) : Modul
     public const string SchemaName = "lab";
     public override string Schema => SchemaName;
 
+    public DbSet<Resource> Resources => Set<Resource>();
+    public DbSet<LabApproval> LabApprovals => Set<LabApproval>();
+    public DbSet<TrainingAuthorization> TrainingAuthorizations => Set<TrainingAuthorization>();
+
+    // Tables, constraints and indexes: Persistence/Sql/*.sql. Here we only map the C# classes to them.
     protected override void ConfigureModel(ModelBuilder modelBuilder)
     {
-        // 1) Create the table in a new SQL file: Persistence/Sql/001_create_….sql (columns: database.md §2.3).
-        // 2) Map your C# class here: modelBuilder.Entity<X>(e => { e.ToTable("x"); e.HasKey(x => x.Id); });
+        // US-11: Persistence/Sql/001_create_resources.sql
+        modelBuilder.Entity<Resource>(e =>
+        {
+            e.ToTable("resources");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.Type).HasConversion<string>();      // 'DEVICE' / 'ROOM'
+            e.Property(x => x.Status).HasConversion<string>();    // 'AVAILABLE' / 'MAINTENANCE'
+        });
+
+        // US-06: Persistence/Sql/002_create_lab_approvals_and_training_authorizations.sql
+        modelBuilder.Entity<LabApproval>(e =>
+        {
+            e.ToTable("lab_approvals");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.CreatedAt).HasDefaultValueSql("now()");
+        });
+
+        modelBuilder.Entity<TrainingAuthorization>(e =>
+        {
+            e.ToTable("training_authorizations");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.CreatedAt).HasDefaultValueSql("now()");
+        });
     }
 }

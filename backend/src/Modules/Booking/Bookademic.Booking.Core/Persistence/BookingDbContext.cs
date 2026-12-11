@@ -25,6 +25,10 @@ public sealed class BookingDbContext(DbContextOptions<BookingDbContext> options)
             e.Property(x => x.Status).HasConversion<string>();    // 'PENDING' …
             e.Property(x => x.Period).HasColumnType("tstzrange");
             e.Property(x => x.CreatedAt).HasDefaultValueSql("now()");
+            // Optimistic concurrency (US-08): PostgreSQL's system column xmin changes on every UPDATE.
+            // Two research assistants approving/rejecting the same request at once: the second UPDATE finds a
+            // different xmin, EF throws DbUpdateConcurrencyException and BookingEngine returns 409.
+            e.Property<uint>("xmin").HasColumnName("xmin").HasColumnType("xid").ValueGeneratedOnAddOrUpdate().IsConcurrencyToken();
             e.Ignore(x => x.StartsAt);
             e.Ignore(x => x.EndsAt);
         });

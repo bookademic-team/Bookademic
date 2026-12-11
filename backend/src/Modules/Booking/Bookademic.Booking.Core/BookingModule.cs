@@ -1,6 +1,7 @@
 using Bookademic.Booking.Contracts;
 using Bookademic.Booking.Core.Engine;
 using Bookademic.Booking.Core.Persistence;
+using Bookademic.Booking.Core.Services;
 using Bookademic.SharedKernel.Persistence;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -13,6 +14,7 @@ public static class BookingModule
     {
         services.AddModuleDbContext<BookingDbContext>(BookingDbContext.SchemaName);
         services.AddScoped<IBookingEngine, BookingEngine>();
+        services.AddScoped<ReservationQueryService>();   // US-08 Mürsel
         // Register your services here, e.g. services.AddScoped<ResourceService>();
         return services;
     }
