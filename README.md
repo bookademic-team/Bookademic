@@ -2,7 +2,9 @@
 
 **A project support platform for university departments.** Bookademic manages, in a single flow, the two scarce resources a project student needs: the instructor's time and the laboratory.
 
-> SENG 321 – Software Engineering Project · Fall 2026 · Current release: **Sprint 2 – Requirements & Architecture** (`v0.2.0-sprint2`)
+> SENG 321 – Software Engineering Project · Fall 2026 · Current sprint: **Sprint 3 – MVP & CI/CD** (release `v0.3.0-sprint3`; previous release `v0.2.0-sprint2`)
+
+[![CI](https://github.com/bookademic-team/Bookademic/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/bookademic-team/Bookademic/actions/workflows/ci.yml?query=branch%3Adevelop)
 
 ---
 
@@ -59,30 +61,120 @@ M3 and M4 never implement their own conflict logic; every lab reservation and ev
 
 ## Getting started
 
-**Prerequisite:** Docker with Docker Compose v2.
+**Prerequisite:** Docker with Docker Compose v2. Nothing else is needed on the host.
 
 ```bash
 git clone https://github.com/bookademic-team/Bookademic.git
 cd Bookademic
-docker compose up
+cp .env.example .env        # optional: the defaults in docker-compose.yml already work
+docker compose up --build
 ```
 
-| Service | URL |
-|---|---|
-| API | http://localhost:8080/api/v1 |
-| Web app | http://localhost:5173 |
-| Mailpit (dev inbox) | http://localhost:8025 |
-| PostgreSQL | `localhost:5432` |
+The first build downloads the .NET SDK and npm packages and takes a few minutes; later starts are fast. At startup the API creates the database tables from the SQL files of every module and loads the synthetic demo data (see [Demo users](#demo-users)).
 
-> **Status:** the compose file starts the infrastructure skeleton (`db`, `api`, `web`, `mailpit`). The `api` and `web` containers are placeholders until the application code is added in Sprint 3. The services, ports and environment variables are described in the [deployment view](docs/architecture/deployment.md).
+| Service | URL | Notes |
+|---|---|---|
+| Web app | http://localhost:5173 | Vite + React + Ant Design |
+| API | http://localhost:8080/api/v1 | Contract: [`docs/api/openapi.yaml`](docs/api/openapi.yaml) |
+| API health | http://localhost:8080/health | Returns `Healthy` |
+| Mailpit (dev inbox) | http://localhost:8025 | SMTP on port `1025` |
+| PostgreSQL | `localhost:5432` | Database, user and password `bookademic` |
 
-**Work against the API before the backend exists:** the contract can be mocked with Prism.
+**Settings (`.env`).** `docker-compose.yml` reads `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` and `JWT_SIGNING_KEY` from `.env`; every variable is listed with a development default in [`.env.example`](.env.example). These are development values only: never commit a real `.env` file or a real key. All variables are described in the [deployment view](docs/architecture/deployment.md#3-environment-variables).
+
+**Useful commands**
+
+```bash
+docker compose up -d db        # only the database, e.g. to run the API with dotnet run
+docker compose logs -f api     # follow the API log
+docker compose down            # stop everything, keep the data
+docker compose down -v         # stop and delete the database volume (fresh database on next start)
+```
+
+If a port is already in use on your machine (for example a local PostgreSQL on 5432), stop that program or change the left side of the port mapping in `docker-compose.yml`.
+
+**Running without Docker.** The backend and the web app can also be run directly for development: see the [backend README](backend/README.md#run-it) (`dotnet run`, needs the .NET 10 SDK) and the [web README](web/README.md#run) (`npm run dev`, needs Node.js 22).
+
+**Working against the contract only:** the API can be mocked from the OpenAPI file with Prism.
 
 ```bash
 npx @stoplight/prism-cli mock docs/api/openapi.yaml
 ```
 
 The contract can also be viewed in [Swagger Editor](https://editor.swagger.io/) by pasting `docs/api/openapi.yaml`.
+
+## Demo users
+
+`docker compose up` loads one synthetic account per role (seed file `backend/src/Modules/Identity/Bookademic.Identity/Persistence/Seed/001_demo_users.sql`). All names and e-mail addresses are invented (KVKK): every address starts with `demo.` so it cannot belong to a real person. The seed data is loaded only in Development and Docker Compose, never in the tests.
+
+**Password for every demo account: `Demo1234!`**
+
+| Role | E-mail | Name |
+|---|---|---|
+| Student | `demo.student1@ankarabilim.edu.tr` | Deniz Demo |
+| Student | `demo.student2@ankarabilim.edu.tr` | Ece Örnek |
+| Instructor | `demo.instructor1@ankarabilim.edu.tr` | Kaan Hoca |
+| Research Assistant | `demo.assistant1@ankarabilim.edu.tr` | Selin Asistan |
+| Department Secretary | `demo.secretary1@ankarabilim.edu.tr` | Mert Sekreter |
+| Admin | `demo.admin@ankarabilim.edu.tr` | Admin Demo |
+
+New students can also register themselves at `/register` with an address of the school domain (`@ankarabilim.edu.tr`, setting `Identity:AllowedEmailDomains`); they get the Student role. Other roles exist only as seeded accounts.
+
+## Demo journey (Sprint 3 MVP)
+
+The MVP is the demo journey of the [refined backlog](docs/sprint2/backlog.md#mvp-and-sprint-plan). Open http://localhost:5173, log in as the user in the "Who" column and use the screen in the "Screen" column. Log out to switch users.
+
+**Before you start:** the lab needs at least one device. If the catalogue is empty, log in as the research assistant and add one at `/resources/manage` (US-11), and remember its category.
+
+| Step | Story | Who | Screen | What to do |
+|---|---|---|---|---|
+| 1 | [US-17](https://github.com/bookademic-team/Bookademic/issues/21) Define hours | Instructor; Research Assistant | `/office-hours/weekly` | The instructor defines weekly **office hours**. The research assistant defines **training hours** for the device category. The system generates the slots; overlapping hours of the same person → 409. |
+| 2 | [US-18](https://github.com/bookademic-team/Bookademic/issues/22) Book appointment | Student | `/office-hours/book` | Book a slot of the instructor's office hours with a topic note (10–500 characters). The appointment is approved immediately. |
+| 3 | [US-13](https://github.com/bookademic-team/Bookademic/issues/17) Lab access approval | Instructor | `/lab-approvals` | Pick the day of the appointment, then **Grant lab approval** on the student's office-hour appointment: device category and end date. |
+| 4 | [US-14](https://github.com/bookademic-team/Bookademic/issues/18) Training authorization | Student, then Research Assistant | `/office-hours/book`, `/trainings` | The student books a slot of the training hours. After the training, the research assistant picks that day and clicks **Record training completed**; the student is authorized for the category until the end of the semester. The approving instructor gets a notification. |
+| 5 | [US-06](https://github.com/bookademic-team/Bookademic/issues/10) Reserve a device | Student | `/lab/reserve` | Reserve a time slot for the device; the reservation is `PENDING`. Without approval or training → 403; an overlapping request → 409 `SLOT_UNAVAILABLE`. |
+| 6 | [US-08](https://github.com/bookademic-team/Bookademic/issues/12) Approve the request | Research Assistant | `/lab/requests` | Approve (or reject with a reason) the pending request. The student gets a notification. |
+| + | [US-20](https://github.com/bookademic-team/Bookademic/issues/24) Cancel a day | Department Secretary | `/office-hours/cancellations` | Cancel the instructor's office hours for a day with a reason. The appointments of that day are cancelled and the affected students are notified. |
+| + | [US-04](https://github.com/bookademic-team/Bookademic/issues/8) Notifications | Every user | `/notifications` | See the in-app notifications of steps 4, 6 and US-20, newest first. |
+
+The screens and their owners are listed in the [web README](web/README.md#screens-and-owners). The same steps can be tried directly against the API: log in with `POST /api/v1/auth/login`, then send the returned token as `Authorization: Bearer <token>`.
+
+## Tests, CI and coverage
+
+```bash
+cd backend
+dotnet test                                                      # all test projects; the integration tests need Docker (Testcontainers)
+dotnet test tests/Bookademic.Tests/Bookademic.Tests.csproj       # unit tests only, no Docker needed
+cd ../web
+npm ci && npm run lint && npm run build                          # web checks
+```
+
+| Test project | What it checks |
+|---|---|
+| `backend/tests/Bookademic.Tests` | Unit tests of the rules of each story (main coverage source) |
+| `backend/tests/Bookademic.IntegrationTests` | API endpoints against a real PostgreSQL 17 container (Testcontainers), incl. concurrent reservations |
+| `backend/tests/Bookademic.ArchitectureTests` | Module boundary rules (ArchUnitNET) |
+
+**Continuous integration (EN-04).** The [CI workflow](.github/workflows/ci.yml) runs on every pull request and push to `develop` and `main`:
+
+- **Backend:** restore, build, unit, integration and architecture tests, merged coverage report, and a **line-coverage gate of 50 %** (unit and integration tests; the API host and the `*.Contracts` projects are excluded, see [`.github/coverlet.runsettings`](.github/coverlet.runsettings)). The check fails when coverage is below 50 %.
+- **Web:** `npm ci`, lint and build.
+
+| Where | Link |
+|---|---|
+| CI runs on `develop` | [Actions → CI, branch `develop`](https://github.com/bookademic-team/Bookademic/actions/workflows/ci.yml?query=branch%3Adevelop) |
+| Coverage summary | In the run, on the **Summary** page of the "Backend (build, test, coverage)" job (line coverage per assembly) |
+| Full coverage report | In the run, artifact **`backend-test-results`** → `coverage/index.html` (HTML report) and `TestResults/**/*.trx` (test results); kept for 90 days |
+
+To create the same HTML report locally (from `backend/`):
+
+```bash
+dotnet test --collect:"XPlat Code Coverage" --settings ../.github/coverlet.runsettings --results-directory ./TestResults/coverage
+dotnet tool install --global dotnet-reportgenerator-globaltool
+reportgenerator -reports:"TestResults/coverage/**/coverage.cobertura.xml" -targetdir:coverage -reporttypes:HtmlInline
+```
+
+The test strategy, levels and quality gates are described in the [Test Plan](docs/test-plan.md).
 
 ## Documentation
 
@@ -120,12 +212,20 @@ The contract can also be viewed in [Swagger Editor](https://editor.swagger.io/) 
 | [Stand-up Records](docs/meetings/) | Sprint 1 retrospective and Sprint 2 planning (16 November), stand-ups (20 and 22 November) | Sıla |
 | [Issue and PR Templates](.github/) | Templates for user stories, tasks, bugs and pull requests | Mehmet |
 
+### Sprint 3 – MVP & CI/CD
+
+| Document | Description | Owner |
+|---|---|---|
+| [Backend README](backend/README.md) | Backend structure, module and path owners, coding rules, SQL files and seed data | Mürsel |
+| [Web README](web/README.md) | Running the web app, configuration, screens and owners | Emir |
+| [CI Workflow](.github/workflows/ci.yml) | GitHub Actions build, tests and 50 % coverage gate (EN-04) | Mehmet |
+
 ## Repository structure
 
 ```text
 .
-├── backend/              # .NET solution (from Sprint 3)
-├── web/                  # Vite + React + Ant Design (from Sprint 3)
+├── backend/              # .NET 10 solution: API host, modules M1–M4, tests (see backend/README.md)
+├── web/                  # Vite + React + Ant Design web app (see web/README.md)
 ├── docs/
 │   ├── adr/              # architecture decision records
 │   ├── api/              # openapi.yaml and story mapping
@@ -135,7 +235,7 @@ The contract can also be viewed in [Swagger Editor](https://editor.swagger.io/) 
 │   ├── sprint2/          # SRS, refined backlog, non-functional requirements
 │   ├── test-plan.md
 │   └── ui-screens.md
-├── .github/              # issue and pull request templates
+├── .github/              # CI workflow, coverage settings, issue and pull request templates
 ├── .env.example          # default settings for docker compose (database, JWT key)
 ├── CONTRIBUTIONS.md      # individual contributions with GitHub links
 ├── docker-compose.yml
