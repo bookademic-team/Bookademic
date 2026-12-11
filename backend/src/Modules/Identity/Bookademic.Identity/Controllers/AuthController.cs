@@ -21,7 +21,7 @@ public class AuthController(RegistrationService registration, LoginService login
     public async Task<ActionResult<UserDto>> Register(RegisterRequest request, CancellationToken ct)
     {
         var user = await registration.RegisterAsync(request, ct);
-        return Created($"{ApiRoutes.Prefix}/users/{user.Id}", user);
+        return Created($"/{ApiRoutes.Prefix}/users/{user.Id}", user);
     }
 
     /// <summary>US-02: 200 + TokenResponse; 400 VALIDATION_ERROR; 401 UNAUTHORIZED (same body for unknown e-mail and wrong password).</summary>
