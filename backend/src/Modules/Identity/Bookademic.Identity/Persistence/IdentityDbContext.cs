@@ -11,6 +11,7 @@ public sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> option
     public override string Schema => SchemaName;
 
     public DbSet<User> Users => Set<User>();
+    public DbSet<Notification> Notifications => Set<Notification>();
 
     protected override void ConfigureModel(ModelBuilder modelBuilder)
     {
@@ -25,6 +26,14 @@ public sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> option
             e.Property(u => u.FullName).HasMaxLength(100).IsRequired();
             e.Property(u => u.PasswordHash).IsRequired();
             e.Property(u => u.Role).HasMaxLength(20).IsRequired();
+        });
+
+        modelBuilder.Entity<Notification>(e =>
+        {
+            e.ToTable("notifications");
+            e.HasKey(n => n.Id);
+            e.Property(n => n.Type).HasConversion<string>().HasMaxLength(30).IsRequired();
+            e.Property(n => n.Message).HasMaxLength(Notification.MaxMessageLength).IsRequired();
         });
     }
 }

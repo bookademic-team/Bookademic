@@ -1,6 +1,11 @@
+using Bookademic.Booking.Contracts;
 using Bookademic.Identity.Domain;
+using Bookademic.Identity.Events;
 using Bookademic.Identity.Persistence;
 using Bookademic.Identity.Services;
+using Bookademic.Lab.Contracts;
+using Bookademic.OfficeHours.Contracts;
+using Bookademic.SharedKernel.Events;
 using Bookademic.SharedKernel.Persistence;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
@@ -25,7 +30,12 @@ public static class IdentityModule
         services.AddSingleton<JwtTokenIssuer>();
         services.AddScoped<LoginService>();
 
-        // US-04 Mehmet: services.AddScoped<IEventHandler<ReservationStatusChanged>, ...>(); etc.
+        // US-04 in-app notifications: one handler per event of ADR-0003, GET /notifications
+        services.AddScoped<NotificationService>();
+        services.AddScoped<IEventHandler<ReservationStatusChanged>, ReservationStatusChangedHandler>();
+        services.AddScoped<IEventHandler<OfficeHourDayCancelled>, OfficeHourDayCancelledHandler>();
+        services.AddScoped<IEventHandler<AppointmentRedirected>, AppointmentRedirectedHandler>();
+        services.AddScoped<IEventHandler<TrainingGranted>, TrainingGrantedHandler>();
         return services;
     }
 }
