@@ -1,3 +1,4 @@
+using Bookademic.Identity.Domain;
 using Bookademic.SharedKernel.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,10 +10,21 @@ public sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> option
     public const string SchemaName = "identity";
     public override string Schema => SchemaName;
 
+    public DbSet<User> Users => Set<User>();
+
     protected override void ConfigureModel(ModelBuilder modelBuilder)
     {
-        // 1) Create the table in a new SQL file: Persistence/Sql/001_create_….sql (columns: database.md §2.1).
-        // 2) Map your C# class here: modelBuilder.Entity<X>(e => { e.ToTable("x"); e.HasKey(x => x.Id); });
-        // email is citext: modelBuilder.HasPostgresExtension("citext").
+        // Tables come from Persistence/Sql/*.sql; this only maps the C# classes to them.
+
+        modelBuilder.Entity<User>(e =>
+        {
+            e.ToTable("users");
+            e.HasKey(u => u.Id);
+            // Stored in lower case; uniqueness is the index uq_users_email on lower(email) in the SQL file.
+            e.Property(u => u.Email).HasMaxLength(254).IsRequired();
+            e.Property(u => u.FullName).HasMaxLength(100).IsRequired();
+            e.Property(u => u.PasswordHash).IsRequired();
+            e.Property(u => u.Role).HasMaxLength(20).IsRequired();
+        });
     }
 }
