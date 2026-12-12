@@ -163,7 +163,7 @@ npm ci && npm run lint && npm run build                          # web checks
 | Where | Link |
 |---|---|
 | CI runs on `develop` | [Actions → CI, branch `develop`](https://github.com/bookademic-team/Bookademic/actions/workflows/ci.yml?query=branch%3Adevelop) |
-| Coverage summary | In the run, on the **Summary** page of the "Backend (build, test, coverage)" job (line coverage per assembly) |
+| Coverage summary | In the run, on the **Summary** page of the "Backend (build, test, coverage)" job: "Coverage gate: unit + integration tests" (the 50 % gate) and "Unit tests only (informational)" (the unit-test-only line coverage asked for in the assignment) |
 | Full coverage report | In the run, artifact **`backend-test-results`** → `coverage/index.html` (HTML report) and `TestResults/**/*.trx` (test results); kept for 90 days |
 
 To create the same HTML report locally (from `backend/`):
