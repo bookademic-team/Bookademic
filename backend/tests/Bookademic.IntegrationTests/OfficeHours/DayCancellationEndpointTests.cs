@@ -4,8 +4,6 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
-using Bookademic.Booking.Contracts;
-using Bookademic.Booking.Core.Engine;
 using Bookademic.Booking.Core.Persistence;
 using Bookademic.OfficeHours.Contracts;
 using Bookademic.SharedKernel.Events;
@@ -32,12 +30,8 @@ public class DayCancellationEndpointTests(ApiFactory api)
     /// <summary>Every OfficeHourDayCancelled the API published, by schedule id.</summary>
     private static readonly ConcurrentDictionary<Guid, ConcurrentBag<OfficeHourDayCancelled>> Published = new();
 
-    // Until US-06 (CreateAsync) and US-09 (CancelAsync) are in BookingEngine, the API runs with stand-ins.
     private static void UseStandIns(IServiceCollection s)
     {
-        s.AddScoped<BookingEngine>();
-        s.AddScoped<StandInBookingEngine>();
-        s.AddScoped<IBookingEngine, DayCancelStandInBookingEngine>();
         s.AddScoped<IEventHandler<OfficeHourDayCancelled>, CapturingHandler>();
     }
 
@@ -349,53 +343,4 @@ public class DayCancellationEndpointTests(ApiFactory api)
     {
         public override DateTimeOffset GetUtcNow() => now;
     }
-}
-
-/// <summary>
-/// TEMPORARY test stand-in until US-09 (#13, Sıla) implements BookingEngine.CancelAsync.
-/// CancelAsync writes the status change exactly as database.md §2.2 describes (reservation status + one history row),
-/// inside the caller's transaction. Everything else goes to <see cref="StandInBookingEngine"/>.
-/// When US-06 and US-09 are merged, delete this class and the stand-in registrations in DayCancellationEndpointTests.
-/// </summary>
-internal sealed class DayCancelStandInBookingEngine(StandInBookingEngine inner, BookingDbContext db) : IBookingEngine
-{
-    public async Task<ReservationSnapshot> CancelAsync(Guid reservationId, Guid changedBy, Cause cause, string? reason,
-        CancellationToken ct = default)
-    {
-        var current = await inner.GetAsync(reservationId, ct)
-                      ?? throw new InvalidOperationException($"Reservation {reservationId} not found.");
-        await db.Database.ExecuteSqlInterpolatedAsync(
-            $"UPDATE booking.reservations SET status = 'CANCELLED' WHERE id = {reservationId}", ct);
-        await db.Database.ExecuteSqlInterpolatedAsync(
-            $"""
-             INSERT INTO booking.status_changes (reservation_id, from_status, to_status, changed_by, reason)
-             VALUES ({reservationId}, {current.Status.ToString()}, 'CANCELLED', {changedBy}, {reason})
-             """, ct);
-        return current with { Status = ReservationStatus.CANCELLED };
-    }
-
-    public Task<ReservationSnapshot> CreateAsync(CreateReservation command, CancellationToken ct = default) =>
-        inner.CreateAsync(command, ct);
-
-    public Task<ReservationSnapshot> ApproveAsync(Guid reservationId, Guid changedBy, CancellationToken ct = default) =>
-        inner.ApproveAsync(reservationId, changedBy, ct);
-
-    public Task<ReservationSnapshot> RejectAsync(Guid reservationId, Guid changedBy, string reason, CancellationToken ct = default) =>
-        inner.RejectAsync(reservationId, changedBy, reason, ct);
-
-    public Task<ReservationSnapshot> CompleteAsync(Guid reservationId, Guid changedBy, Cause cause, string? reason, CancellationToken ct = default) =>
-        inner.CompleteAsync(reservationId, changedBy, cause, reason, ct);
-
-    public Task<ReservationSnapshot?> GetAsync(Guid reservationId, CancellationToken ct = default) =>
-        inner.GetAsync(reservationId, ct);
-
-    public Task<bool> HasActiveReservationAsync(Guid resourceId, CancellationToken ct = default) =>
-        inner.HasActiveReservationAsync(resourceId, ct);
-
-    public Task<int> CountApprovedAsync(Guid ownerId, IReadOnlyCollection<Guid> resourceIds, CancellationToken ct = default) =>
-        inner.CountApprovedAsync(ownerId, resourceIds, ct);
-
-    public Task<IReadOnlySet<Guid>> FindBusyResourcesAsync(IReadOnlyCollection<Guid> resourceIds, DateTimeOffset from,
-        DateTimeOffset to, CancellationToken ct = default) =>
-        inner.FindBusyResourcesAsync(resourceIds, from, to, ct);
 }
