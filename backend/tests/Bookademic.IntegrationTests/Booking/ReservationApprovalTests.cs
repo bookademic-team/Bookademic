@@ -259,6 +259,26 @@ public class ReservationApprovalTests(ApiFactory api)
         (await client.GetAsync($"{Url}?status=WAITING")).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
     }
 
+    [Theory]
+    [InlineData("status=7")]
+    [InlineData("status=-1")]
+    [InlineData("kind=9")]
+    public async Task An_undefined_numeric_enum_value_is_400_VALIDATION_ERROR(string query)
+    {
+        var response = await api.CreateClientAs(Roles.ResearchAssistant).GetAsync($"{Url}?{query}");
+        await ShouldBeProblem(response, HttpStatusCode.BadRequest, "VALIDATION_ERROR");
+    }
+
+    [Fact]
+    public async Task A_defined_numeric_enum_value_still_works()
+    {
+        var id = await InsertAsync();   // PENDING = 0
+        var response = await api.CreateClientAs(Roles.ResearchAssistant).GetAsync($"{Url}?kind=0&status=0");
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await JsonOf(response)).EnumerateArray().Select(r => r.GetProperty("id").GetGuid()).ShouldContain(id);
+    }
+
     // ---- CompleteAsync (used by US-14 and the ADR-0003 job) ----------------------------------------
 
     [Fact]

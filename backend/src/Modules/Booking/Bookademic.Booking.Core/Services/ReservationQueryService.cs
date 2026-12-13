@@ -18,6 +18,11 @@ public sealed class ReservationQueryService(BookingDbContext db)
     /// </summary>
     public async Task<IReadOnlyList<ReservationDto>> ListAsync(Guid callerId, bool isLabManager, ReservationFilter filter, CancellationToken ct)
     {
+        // ASP.NET binds any number to an enum (?status=7), so undefined values are rejected here.
+        if (filter.Kind is { } k && !Enum.IsDefined(k))
+            throw DomainException.BadRequest(ErrorCodes.ValidationError, $"Unknown kind '{(int)k}'.");
+        if (filter.Status is { } st && !Enum.IsDefined(st))
+            throw DomainException.BadRequest(ErrorCodes.ValidationError, $"Unknown status '{(int)st}'.");
         if (filter.From is { } f && filter.To is { } t && t <= f)
             throw DomainException.BadRequest(ErrorCodes.InvalidInterval, "to must be later than from.");
 
