@@ -168,10 +168,10 @@ Every NFR in [nfr.md](sprint2/nfr.md) is verified by at least one test or check 
 | Field | Value |
 |---|---|
 | Issue | #106 |
-| Code tested | `develop` at `872ba10` (merge of PR #123, US-20) |
-| CI run | [CI #49129775163](https://github.com/bookademic-team/Bookademic/actions/runs/49129775163), job "Backend (build, test, coverage)", 13 Dec 2026, 18:46 (Europe/Istanbul) |
+| Code tested | `d19c16c`: PR #131 (unit tests) on top of `develop` at `e46a77b`, which includes PR #123 (US-20) and PR #124 (US-08) |
+| CI run | [CI #49133549254](https://github.com/bookademic-team/Bookademic/actions/runs/49133549254), job "Backend (build, test, coverage)", 13 Dec 2026, 19:21 (Europe/Istanbul) |
 | Test results and coverage report | Artifact `backend-test-results` of the run above: `TestResults/**/*.trx` and `coverage/index.html` (kept for 90 days) |
-| Result | **629 of 629 tests passed, 0 failed, 0 skipped.** Coverage gate passed. |
+| Result | **725 of 725 tests passed, 0 failed, 0 skipped.** Coverage gate passed; unit-only coverage 73.7 %. |
 
 The numbers below come from that run. Every push to `develop` and every pull request runs the same pipeline (EN-04, `.github/workflows/ci.yml`), so a later run on `develop` replaces these numbers.
 
@@ -179,10 +179,10 @@ The numbers below come from that run. Every push to `develop` and every pull req
 
 | Test project | Level | Tests | Passed | Failed | Skipped | Duration |
 |---|---|---:|---:|---:|---:|---:|
-| `Bookademic.Tests` | Unit | 332 | 332 | 0 | 0 | 1 s |
-| `Bookademic.IntegrationTests` | Integration (PostgreSQL 17 in Testcontainers, `WebApplicationFactory`) | 291 | 291 | 0 | 0 | 7 s |
+| `Bookademic.Tests` | Unit | 424 | 424 | 0 | 0 | 2 s |
+| `Bookademic.IntegrationTests` | Integration (PostgreSQL 17 in Testcontainers, `WebApplicationFactory`) | 295 | 295 | 0 | 0 | 9 s |
 | `Bookademic.ArchitectureTests` | Architecture (module boundaries) | 6 | 6 | 0 | 0 | < 1 s |
-| **Total** | | **629** | **629** | **0** | **0** | |
+| **Total** | | **725** | **725** | **0** | **0** | |
 
 "Tests" counts every executed case: each `[InlineData]` row of a `[Theory]` is one test.
 
@@ -192,25 +192,25 @@ Line coverage is measured with coverlet and merged with ReportGenerator. Exclude
 
 | Measurement | Line coverage | Threshold | Result |
 |---|---:|---:|---|
-| Unit + integration tests (CI gate, NFR-MAIN-02) | **98.17 %** (summary: 98.1 %, 1,666 of 1,697 lines) | 50 % | Pass |
-| Unit tests only (informational, course requirement) | **42.6 %** (723 of 1,697 lines) | 50 % | Below (not a gate, see finding below) |
+| Unit + integration tests (CI gate, NFR-MAIN-02) | **98.5 %** (1,676 of 1,701 lines) | 50 % | Pass |
+| Unit tests only (informational, course requirement) | **73.7 %** (1,254 of 1,701 lines) | 50 % | Pass |
 
 Coverage per module (from the run summary of the same run):
 
 | Module | Assembly | Unit + integration | Unit only |
 |---|---|---:|---:|
 | M1 Identity | `Bookademic.Identity` | 100 % | 89.8 % |
-| M2 Booking Core | `Bookademic.Booking.Core` | 99.6 % | 29.8 % |
-| M3 Lab | `Bookademic.Lab` | 99.7 % | 32.0 % |
-| M4 Office Hours | `Bookademic.OfficeHours` | 98.3 % | 21.3 % |
-| Shared kernel | `Bookademic.SharedKernel` | 92.8 % | 53.7 % |
-| **Total** | 5 assemblies, 98 classes | **98.1 %** (1,666 of 1,697 lines) | **42.6 %** (723 of 1,697 lines) |
+| M2 Booking Core | `Bookademic.Booking.Core` | 99.6 % | 67.5 % |
+| M3 Lab | `Bookademic.Lab` | 99.7 % | 85.8 % |
+| M4 Office Hours | `Bookademic.OfficeHours` | 99.5 % | 69.3 % |
+| Shared kernel | `Bookademic.SharedKernel` | 92.8 % | 54.4 % |
+| **Total** | 5 assemblies, 98 classes | **98.5 %** (1,676 of 1,701 lines) | **73.7 %** (1,254 of 1,701 lines) |
 
-Branch coverage: 90.5 % (548 of 605) with unit and integration tests, 55.2 % (334 of 605) with unit tests only.
+Branch coverage: 92.1 % (565 of 613) with unit and integration tests, 78.3 % (480 of 613) with unit tests only.
 
-**Finding:** the merged number is far above the 50 % gate, but the unit-only line coverage is **42.6 %**, below 50 %. M2, M3 and M4 are tested mainly through the API (integration tests with a real PostgreSQL), so their services and EF Core queries are covered only there. The course rubric asks for "at least 50 percent unit-test coverage"; the team's gate (ADR-0001, EN-04) counts unit and integration tests together. If the instructor reads the rubric strictly, more unit tests for the M2/M3/M4 services are needed (follow-up issue for the Final sprint).
+**Finding closed:** the first Sprint 3 run (`872ba10`) showed 42.6 % unit-only line coverage, below the course requirement of "at least 50 percent unit-test coverage". PR #131 added unit tests for the services of M2, M3 and M4 with the EF Core InMemory provider (`BookingInMemoryTests`, `ResourceServiceTests`, `ResourceSearchServiceTests`, `LabApprovalServiceTests`, `TrainingServiceTests`, `OfficeHourServiceTests`, `AppointmentServiceTests`, `DailyAppointmentLimitPolicyTests`, `AppointmentLookupAndDayCancellationTests`). Unit-only line coverage is now 73.7 %, so both the CI gate (unit + integration, ADR-0001, EN-04) and the course requirement (unit tests only) are met. PostgreSQL-specific behaviour (EXCLUDE constraint, transactions, concurrency) stays covered by the integration tests.
 
-NFR-MAIN-01 asks for at least 50 % coverage of `Bookademic.Booking.Core` (M2, US-07): 99.6 % with unit and integration tests (pass), 29.8 % with unit tests only.
+NFR-MAIN-01 asks for at least 50 % coverage of `Bookademic.Booking.Core` (M2, US-07): 99.6 % with unit and integration tests and 67.5 % with unit tests only (pass).
 
 ### 7.3 Results per user story
 
@@ -221,18 +221,18 @@ All listed tests passed in the run above. "Error codes" are the RFC 9457 `code` 
 | US-01 Register with school e-mail | `RegistrationServiceTests`, `EmailDomainPolicyTests` | `RegisterTests` | `EMAIL_DOMAIN_NOT_ALLOWED`, `EMAIL_ALREADY_REGISTERED`, `VALIDATION_ERROR` | Pass |
 | US-02 Log in, role screens | `LoginServiceTests`, `JwtTokenIssuerTests`, `DemoUsersSeedTests` | `LoginTests` | `UNAUTHORIZED`, `VALIDATION_ERROR` | Pass |
 | US-04 In-app notifications | `NotificationRulesTests`, `NotificationMessagesTests`, `NotificationHandlerTests`, `NotificationServiceTests` | `NotificationsTests` | Notification types `RESERVATION_APPROVED`, `RESERVATION_REJECTED`, `TRAINING_GRANTED`, `APPOINTMENT_REDIRECTED`, `OFFICE_HOUR_CANCELLED` | Pass |
-| US-06 Reserve a lab device | `BookingEngineCreateTests`, `ReservationRulesTests`, `LabEligibilityPolicyTests` | `ReservationsEndpointTests` | `INVALID_INTERVAL`, `SLOT_UNAVAILABLE`, `LAB_APPROVAL_REQUIRED`, `TRAINING_REQUIRED`, `RESOURCE_IN_MAINTENANCE`, `NOT_FOUND`, `FORBIDDEN`, `VALIDATION_ERROR` | Pass |
+| US-06 Reserve a lab device | `BookingEngineCreateTests`, `BookingInMemoryTests`, `ReservationRulesTests`, `LabEligibilityPolicyTests` | `ReservationsEndpointTests` | `INVALID_INTERVAL`, `SLOT_UNAVAILABLE`, `LAB_APPROVAL_REQUIRED`, `TRAINING_REQUIRED`, `RESOURCE_IN_MAINTENANCE`, `NOT_FOUND`, `FORBIDDEN`, `VALIDATION_ERROR` | Pass |
 | US-07 Conflict engine and access rules | `ReservationRulesTests`, `EligibilityMatrixTests` | `ConflictMatrixTests`, `ExcludeConstraintTests`, `ConcurrencyTests` | `INVALID_INTERVAL`, `SLOT_UNAVAILABLE`, `LAB_APPROVAL_REQUIRED`, `TRAINING_REQUIRED`, SQLSTATE `23P01` | Pass (see 7.4) |
-| US-08 Approve / reject lab requests | `ReservationTransitionTests` | `ReservationApprovalTests` | `INVALID_STATE_TRANSITION`, `FORBIDDEN`, `NOT_FOUND`, `VALIDATION_ERROR` | Pass |
-| US-09 Cancel own reservation or appointment | `BookingEngineCancelTests` | `ReservationCancelTests` | `CANCELLATION_WINDOW_PASSED`, `INVALID_STATE_TRANSITION`, `FORBIDDEN`, `NOT_FOUND`, `VALIDATION_ERROR` | Pass |
-| US-11 Add and edit devices and rooms | `ResourceTests` | `ResourcesEndpointTests` | `DUPLICATE_SERIAL_NUMBER`, `FORBIDDEN`, `NOT_FOUND`, `UNAUTHORIZED`, `VALIDATION_ERROR` | Pass |
-| US-12 Filter the catalogue | `ResourceSearchTests` | `ResourceSearchEndpointTests` | `INVALID_INTERVAL`, `UNAUTHORIZED`, `VALIDATION_ERROR` | Pass |
-| US-13 Grant lab access approval | `LabApprovalTests` | `LabApprovalsEndpointTests` | `FORBIDDEN`, `NOT_FOUND`, `UNAUTHORIZED`, `VALIDATION_ERROR` | Pass |
-| US-14 Record device training | `TrainingTests` | `TrainingAuthorizationsEndpointTests` | `NOT_A_TRAINING_APPOINTMENT`, `TRAINING_ALREADY_GRANTED`, `INVALID_STATE_TRANSITION`, `FORBIDDEN`, `NOT_FOUND`, `UNAUTHORIZED`, `VALIDATION_ERROR` | Pass |
-| US-17 Define weekly hours | `OfficeHourScheduleTests` | `OfficeHoursEndpointTests` | `SCHEDULE_OVERLAP`, `INVALID_INTERVAL`, `FORBIDDEN`, `VALIDATION_ERROR` | Pass |
-| US-18 Book an appointment with a topic | `AppointmentRulesTests` | `AppointmentsEndpointTests` | `DAILY_APPOINTMENT_LIMIT`, `SLOT_UNAVAILABLE`, `INVALID_INTERVAL`, `FORBIDDEN`, `NOT_FOUND`, `VALIDATION_ERROR` | Pass |
-| US-19 Today's appointments | `IncomingAppointmentsTests` | `IncomingAppointmentsEndpointTests` | `FORBIDDEN`, `VALIDATION_ERROR` | Pass |
-| US-20 Cancel an office hour for one day | `DayCancellationRulesTests` | `DayCancellationEndpointTests`, `UnitOfWorkTests` | `FORBIDDEN`, `NOT_FOUND`, `UNAUTHORIZED`, `VALIDATION_ERROR` | Pass |
+| US-08 Approve / reject lab requests | `ReservationTransitionTests`, `BookingInMemoryTests` | `ReservationApprovalTests` | `INVALID_STATE_TRANSITION`, `FORBIDDEN`, `NOT_FOUND`, `VALIDATION_ERROR` | Pass |
+| US-09 Cancel own reservation or appointment | `BookingEngineCancelTests`, `BookingInMemoryTests` | `ReservationCancelTests` | `CANCELLATION_WINDOW_PASSED`, `INVALID_STATE_TRANSITION`, `FORBIDDEN`, `NOT_FOUND`, `VALIDATION_ERROR` | Pass |
+| US-11 Add and edit devices and rooms | `ResourceTests`, `ResourceServiceTests` | `ResourcesEndpointTests` | `DUPLICATE_SERIAL_NUMBER`, `FORBIDDEN`, `NOT_FOUND`, `UNAUTHORIZED`, `VALIDATION_ERROR` | Pass |
+| US-12 Filter the catalogue | `ResourceSearchTests`, `ResourceSearchServiceTests` | `ResourceSearchEndpointTests` | `INVALID_INTERVAL`, `UNAUTHORIZED`, `VALIDATION_ERROR` | Pass |
+| US-13 Grant lab access approval | `LabApprovalTests`, `LabApprovalServiceTests` | `LabApprovalsEndpointTests` | `FORBIDDEN`, `NOT_FOUND`, `UNAUTHORIZED`, `VALIDATION_ERROR` | Pass |
+| US-14 Record device training | `TrainingTests`, `TrainingServiceTests` | `TrainingAuthorizationsEndpointTests` | `NOT_A_TRAINING_APPOINTMENT`, `TRAINING_ALREADY_GRANTED`, `INVALID_STATE_TRANSITION`, `FORBIDDEN`, `NOT_FOUND`, `UNAUTHORIZED`, `VALIDATION_ERROR` | Pass |
+| US-17 Define weekly hours | `OfficeHourScheduleTests`, `OfficeHourServiceTests` | `OfficeHoursEndpointTests` | `SCHEDULE_OVERLAP`, `INVALID_INTERVAL`, `FORBIDDEN`, `VALIDATION_ERROR` | Pass |
+| US-18 Book an appointment with a topic | `AppointmentRulesTests`, `AppointmentServiceTests`, `DailyAppointmentLimitPolicyTests` | `AppointmentsEndpointTests` | `DAILY_APPOINTMENT_LIMIT`, `SLOT_UNAVAILABLE`, `INVALID_INTERVAL`, `FORBIDDEN`, `NOT_FOUND`, `VALIDATION_ERROR` | Pass |
+| US-19 Today's appointments | `IncomingAppointmentsTests`, `AppointmentServiceTests` | `IncomingAppointmentsEndpointTests` | `FORBIDDEN`, `VALIDATION_ERROR` | Pass |
+| US-20 Cancel an office hour for one day | `DayCancellationRulesTests`, `AppointmentLookupAndDayCancellationTests` | `DayCancellationEndpointTests`, `UnitOfWorkTests` | `FORBIDDEN`, `NOT_FOUND`, `UNAUTHORIZED`, `VALIDATION_ERROR` | Pass |
 | Cross-cutting | `SharedKernelTests`, `EventPublisherTests`, `SqlScriptNamesTests` | `HealthAndErrorTests`, `SqlScriptRunnerTests`, `UnitOfWorkTests` | `UNAUTHORIZED` on every route, `NOT_FOUND` for unknown routes, status → code mapping | Pass |
 
 Boundary cases from section 3 that are covered by name:
@@ -268,16 +268,15 @@ The two-request case of the acceptance criterion is a special case of the 20-req
 | NFR-SEC-03 | Role and "someone else's record" → 403 cases in the endpoint tests of every story (table 7.3) | Pass |
 | NFR-SEC-05 | `LoginTests.Wrong_password_and_unknown_email_are_the_same_401_UNAUTHORIZED` | Pass |
 | NFR-PERF-01 (early check) | `ResourceSearchEndpointTests.With_500_resources_the_combined_filter_has_p95_under_200_ms`: 500 resources, combined type + category + availability filter, 3 warm-up and 20 measured requests, p95 < 200 ms. In-process check in CI; the k6 measurement against the compose stack stays in the Final sprint (section 6). | Pass |
-| NFR-MAIN-01 | M2 `Bookademic.Booking.Core` coverage ≥ 50 % (7.2) | Pass with unit + integration (99.6 %); unit only 29.8 % |
-| NFR-MAIN-02 | Backend coverage ≥ 50 %, CI fails below (EN-04) | Pass (98.17 %) |
+| NFR-MAIN-01 | M2 `Bookademic.Booking.Core` coverage ≥ 50 % (7.2) | Pass: 99.6 % with unit + integration, 67.5 % with unit tests only |
+| NFR-MAIN-02 | Backend coverage ≥ 50 %, CI fails below (EN-04) | Pass (98.5 % merged, 73.7 % unit only) |
 | NFR-MAIN-03 | `ModuleBoundaryTests` (ArchUnitNET rules: no module uses another module's internal project; `*.Contracts` depend on nothing of ours; Lab and Office Hours use M2 only through `IBookingEngine`) | Pass |
 
 Checks from section 6 that are planned for Sprint 3 but have no automated test yet, moved to the Final sprint: NFR-PERF-05 (timing assertion for day cancellation), NFR-SEC-02 (expired / wrong-signature / wrong-audience tokens), NFR-SEC-04 (password marker search), NFR-SEC-06 (handover code, US-15 not in Sprint 3), NFR-SEC-07 and NFR-MAIN-04 (SonarQube), NFR-REL-06 (Mailpit stopped, US-23 not in Sprint 3), NFR-REL-08 and NFR-USE-03 (Playwright, no E2E suite yet), NFR-MAIN-05 (`dotnet format`, #114), NFR-MAIN-06 (Spectral), NFR-PORT-04, NFR-PRIV-02 and NFR-PRIV-04.
 
 ### 7.6 Open points
 
-- PR #124 (US-08: reject undefined enum values in reservation filters) is not yet in `872ba10`; its tests are added to `ReservationApprovalTests` and run in the CI of that PR.
+- The `develop` run after PR #124 ([49131128180](https://github.com/bookademic-team/Bookademic/actions/runs/49131128180)) failed once in `ConcurrencyTests.Twenty_parallel_POSTs_for_the_same_interval_give_one_201_and_nineteen_409` (0 of the expected 19 responses were 409). The same test passed in the runs before and after it, including the run above. The likely cause is the timing of the parallel requests on the CI runner; it is followed up under US-07 (#11).
 - The web app has lint and build in CI but no automated tests yet (no Vitest or Playwright suite); the end-to-end report is a Final-sprint deliverable.
-- Unit-only line coverage is 42.6 % (7.2). A follow-up issue should add unit tests for the M2, M3 and M4 services so that this number also reaches 50 %.
 - The CI log shows 6 compiler warnings (nullable reference warnings in `IncomingAppointmentsEndpointTests`). They do not fail the build; #114 (warnings as errors) will address them.
 
