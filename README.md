@@ -135,6 +135,8 @@ The MVP is the demo journey of the [refined backlog](docs/sprint2/backlog.md#mvp
 | 5 | [US-06](https://github.com/bookademic-team/Bookademic/issues/10) Reserve a device | Student | `/lab/reserve` | Reserve a time slot for the device; the reservation is `PENDING`. Without approval or training → 403; an overlapping request → 409 `SLOT_UNAVAILABLE`. |
 | 6 | [US-08](https://github.com/bookademic-team/Bookademic/issues/12) Approve the request | Research Assistant | `/lab/requests` | Approve (or reject with a reason) the pending request. The student gets a notification. |
 | + | [US-20](https://github.com/bookademic-team/Bookademic/issues/24) Cancel a day | Department Secretary | `/office-hours/cancellations` | Cancel the instructor's office hours for a day with a reason. The appointments of that day are cancelled and the affected students are notified. |
+| + | [US-12](https://github.com/bookademic-team/Bookademic/issues/16) Filter the catalog | Student | `/lab` | Filter devices and rooms by type, category and a time interval. With an interval, only resources that are free for the whole interval and not under maintenance are shown. Useful before step 5. |
+| + | [US-09](https://github.com/bookademic-team/Bookademic/issues/13) Cancel a booking | Student | `/my-reservations` | Cancel your own pending or approved lab reservation or appointment before it starts, with an optional reason. The interval is free again at once; after the start → 409 `CANCELLATION_WINDOW_PASSED`. |
 | + | [US-04](https://github.com/bookademic-team/Bookademic/issues/8) Notifications | Every user | `/notifications` | See the in-app notifications of steps 4, 6 and US-20, newest first. |
 
 The screens and their owners are listed in the [web README](web/README.md#screens-and-owners). The same steps can be tried directly against the API: log in with `POST /api/v1/auth/login`, then send the returned token as `Authorization: Bearer <token>`.
@@ -223,6 +225,8 @@ The test strategy, levels and quality gates are described in the [Test Plan](doc
 | [ADR-0005 No-Show Lab Reservations](docs/adr/0005-no-show-lab-reservations.md) | Approved lab reservations that are never picked up are auto-completed as no-shows | Mürsel |
 | [ADR-0006 Login Throttling](docs/adr/0006-login-rate-limiting.md) | 5 login attempts per minute per IP, then 429 (design; implemented in the Final) | Mürsel |
 | [ADR-0007 SQL Schema Files](docs/adr/0007-hand-written-sql-schema-files.md) | Hand-written PostgreSQL files with checksums instead of EF Core migrations | Mürsel |
+| [Sprint 3 Test Report](docs/test-plan.md#7-sprint-3-test-report) | Test runs, coverage per module (unit + integration and unit only), results per story, concurrency test, NFR checks | Mirac |
+| [Stand-up Records and Retrospective](docs/meetings/) | Sprint 3 kick-off (7 December), stand-ups (8–13 December), demo rehearsal (13 December), Sprint 3 retrospective with action items for the Final sprint | Sıla |
 
 ## Repository structure
 
