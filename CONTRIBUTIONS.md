@@ -4,6 +4,182 @@ Repository: https://github.com/bookademic-team/Bookademic · Course: SENG 321 So
 
 Every item below links to its GitHub record. The newest sprint comes first.
 
+## Sprint 3 – MVP & CI/CD
+
+Release: `v0.3.0-sprint3` · Milestone: [Sprint 3](https://github.com/bookademic-team/Bookademic/milestone/3?closed=1) · Counts cover the pull requests merged into `develop` for Sprint 3 (#101 … #134). Commits are the commits of those pull requests without merge commits; a commit that appears in several stacked pull requests is counted once. Pull request [#135](https://github.com/bookademic-team/Bookademic/pull/135) (`develop` merged into a feature branch), the pull request of this record and the release pull request are not counted.
+
+### Summary
+
+| Member | Role | Stories and tasks | Commits | PRs merged | PRs reviewed |
+|---|---|---|:-:|:-:|:-:|
+| Melih Adıgüzel | Product Owner & Requirements Engineer | US-11, US-13, US-14 | 17 | 3 | 4 |
+| Sıla Yıldırım | Scrum Master & Agile Process Coach | US-09, US-12, Sprint 3 records | 2 | 2 | 6 |
+| Mürsel Debbağ | Lead Software Architect & Technical Lead | Backend skeleton, US-06, US-08, ADR-0004 … 0007, release | 9 | 6 | 14 |
+| Muhammed Mirac Kocadağ | Quality Assurance & Test Automation Engineer | US-07, US-20, test report | 20 | 4 | 8 |
+| Mehmet Çalışkan | DevOps & CI/CD Infrastructure Engineer | EN-04 CI, US-01, US-02, US-04, README | 24 | 7 | 2 |
+| Emir Altunbulak | Implementation & Integration Engineer | Frontend skeleton, US-17, US-18, US-19 | 15 | 4 | 0 |
+
+### Melih Adıgüzel
+
+- **GitHub:** [@melihdgzl](https://github.com/melihdgzl) · [Sprint 3 commits](https://github.com/bookademic-team/Bookademic/commits/develop?author=melihdgzl&since=2026-11-24)
+
+**Sprint 3 work**
+
+- US-11 resource management: `lab.resources` table, create, get and update endpoints, 409 for a duplicate serial number, screen `/resources/manage`
+- US-13 lab access approval from an office-hour meeting: grant and list endpoints, rules for the appointment owner and status, screen `/lab-approvals`
+- US-14 training authorization: completes the training appointment and writes the authorization in one transaction, semester end from configuration, `TrainingGranted` event, screen `/trainings`
+- Unit and integration tests for all three stories
+
+**Issues**
+
+- [#15](https://github.com/bookademic-team/Bookademic/issues/15) US-11, [#17](https://github.com/bookademic-team/Bookademic/issues/17) US-13, [#18](https://github.com/bookademic-team/Bookademic/issues/18) US-14
+
+**Pull requests (authored, merged)**
+
+- [#115](https://github.com/bookademic-team/Bookademic/pull/115) US-11 Resource management (#15)
+- [#119](https://github.com/bookademic-team/Bookademic/pull/119) US-13 Lab access approval (#17)
+- [#120](https://github.com/bookademic-team/Bookademic/pull/120) US-14 Training authorization (#18)
+
+**Reviews given**
+
+- [#112](https://github.com/bookademic-team/Bookademic/pull/112) (approved), [#116](https://github.com/bookademic-team/Bookademic/pull/116) (approved), [#126](https://github.com/bookademic-team/Bookademic/pull/126) (approved → changes requested → approved), [#129](https://github.com/bookademic-team/Bookademic/pull/129) (approved)
+
+### Sıla Yıldırım
+
+- **GitHub:** [@silayildrm06-cell](https://github.com/silayildrm06-cell) · [Sprint 3 commits](https://github.com/bookademic-team/Bookademic/commits/develop?author=silayildrm06-cell&since=2026-11-24)
+
+**Sprint 3 work**
+
+- Sprint 3 Issues #102 … #108, the Sprint 3 milestone on the 16 MVP stories, team plan with order of work, owners, reviewers and deadlines
+- Daily GitHub status checks and follow-up in the team chat; review reminders and merge order of stacked pull requests
+- US-09 cancel own reservation or appointment: `POST /reservations/{id}/cancel` (owner only, before the start, optional reason), screen `/my-reservations`, unit and integration tests
+- US-12 filter the lab catalog by type, category and availability: `GET /resources` filters through `IBookingEngine`, screen `/lab`, unit and integration tests including a p95 < 200 ms check with 500 resources
+- Sprint 3 kick-off notes, stand-up records of 8–13 December, demo rehearsal record, Sprint 3 retrospective, README documentation table and this contributions record ([`docs/meetings/`](docs/meetings/))
+
+**Issues**
+
+- [#13](https://github.com/bookademic-team/Bookademic/issues/13) US-09, [#16](https://github.com/bookademic-team/Bookademic/issues/16) US-12, [#107](https://github.com/bookademic-team/Bookademic/issues/107) Sprint 3 stand-ups, retrospective and contributions
+
+**Pull requests (authored, merged)**
+
+- [#128](https://github.com/bookademic-team/Bookademic/pull/128) US-09 Cancel own reservation or appointment (#13)
+- [#129](https://github.com/bookademic-team/Bookademic/pull/129) US-12 Filter lab catalog by type, category and availability (#16)
+
+**Reviews given**
+
+- [#101](https://github.com/bookademic-team/Bookademic/pull/101) (approved), [#115](https://github.com/bookademic-team/Bookademic/pull/115) (changes requested → approved), [#117](https://github.com/bookademic-team/Bookademic/pull/117) (approved), [#124](https://github.com/bookademic-team/Bookademic/pull/124) (approved), [#127](https://github.com/bookademic-team/Bookademic/pull/127) (approved), [#132](https://github.com/bookademic-team/Bookademic/pull/132) (approved)
+
+### Mürsel Debbağ
+
+- **GitHub:** [@murseldbbg](https://github.com/murseldbbg) · [Sprint 3 commits](https://github.com/bookademic-team/Bookademic/commits/develop?author=murseldbbg&since=2026-11-24)
+
+**Sprint 3 work**
+
+- Backend skeleton (modular monolith, .NET 10): API host, SharedKernel, the four modules, `booking.reservations` with the `EXCLUDE USING gist` constraint, contracts between modules, test projects and `backend/README.md` with owners and rules
+- US-06 lab reservation create and get endpoints; US-08 approval queue, approve, reject and history endpoints, and the follow-up for undefined enum values
+- US-06 and US-08 screens `/lab/reserve` and `/lab/requests`
+- ADR-0004 shared transaction across modules, ADR-0005 no-show lab reservations, ADR-0006 login rate limiting, ADR-0007 hand-written SQL schema files
+- Main reviewer of the sprint (14 pull requests) and release `v0.3.0-sprint3`
+
+**Issues**
+
+- [#102](https://github.com/bookademic-team/Bookademic/issues/102) Backend skeleton, [#10](https://github.com/bookademic-team/Bookademic/issues/10) US-06, [#12](https://github.com/bookademic-team/Bookademic/issues/12) US-08, [#104](https://github.com/bookademic-team/Bookademic/issues/104) ADR-0004 … 0007, [#108](https://github.com/bookademic-team/Bookademic/issues/108) Release
+
+**Pull requests (authored, merged)**
+
+- [#109](https://github.com/bookademic-team/Bookademic/pull/109) chore(backend): add backend skeleton (modular monolith, SQL schema files) (#102)
+- [#116](https://github.com/bookademic-team/Bookademic/pull/116) US-06: add lab reservation create and get endpoints
+- [#117](https://github.com/bookademic-team/Bookademic/pull/117) Feature/12 us 08 approve reject (US-08 approve and reject lab requests)
+- [#124](https://github.com/bookademic-team/Bookademic/pull/124) US-08: reject undefined enum values in reservation filters
+- [#132](https://github.com/bookademic-team/Bookademic/pull/132) US-06/US-08 Lab reservation and lab requests screens
+- [#133](https://github.com/bookademic-team/Bookademic/pull/133) ADR-0004 … 0007 Sprint 3 architecture decisions (#104)
+
+**Reviews given**
+
+- [#111](https://github.com/bookademic-team/Bookademic/pull/111), [#113](https://github.com/bookademic-team/Bookademic/pull/113), [#118](https://github.com/bookademic-team/Bookademic/pull/118), [#119](https://github.com/bookademic-team/Bookademic/pull/119), [#120](https://github.com/bookademic-team/Bookademic/pull/120), [#121](https://github.com/bookademic-team/Bookademic/pull/121), [#122](https://github.com/bookademic-team/Bookademic/pull/122), [#123](https://github.com/bookademic-team/Bookademic/pull/123), [#125](https://github.com/bookademic-team/Bookademic/pull/125), [#126](https://github.com/bookademic-team/Bookademic/pull/126), [#128](https://github.com/bookademic-team/Bookademic/pull/128), [#131](https://github.com/bookademic-team/Bookademic/pull/131), [#134](https://github.com/bookademic-team/Bookademic/pull/134) (approved); [#130](https://github.com/bookademic-team/Bookademic/pull/130) (commented → approved)
+
+### Muhammed Mirac Kocadağ
+
+- **GitHub:** [@muhammedkocadag](https://github.com/muhammedkocadag) · [Sprint 3 commits](https://github.com/bookademic-team/Bookademic/commits/develop?author=muhammedkocadag&since=2026-11-24)
+
+**Sprint 3 work**
+
+- US-07 conflict engine and access rule tests: conflict matrix, all 16 eligibility combinations, deterministic `23P01` test and 20 parallel requests → exactly one 201 (NFR-REL-01)
+- US-20 cancel office hours for a day: service, `POST /office-hours/{id}/cancellations`, screen `/office-hours/cancellations`, unit and integration tests
+- In-memory unit tests for the services of M2, M3 and M4, which raised unit-only line coverage from 42.6 % to 73.7 %
+- Sprint 3 test report in the [Test Plan](docs/test-plan.md) (section 7): 725 of 725 tests passed, coverage per module, results per story, NFR checks
+
+**Issues**
+
+- [#11](https://github.com/bookademic-team/Bookademic/issues/11) US-07, [#24](https://github.com/bookademic-team/Bookademic/issues/24) US-20, [#106](https://github.com/bookademic-team/Bookademic/issues/106) Test report and coverage results
+
+**Pull requests (authored, merged)**
+
+- [#118](https://github.com/bookademic-team/Bookademic/pull/118) US-07: conflict engine and concurrency tests (#11)
+- [#123](https://github.com/bookademic-team/Bookademic/pull/123) US-20 Cancel office hours for a day (#24)
+- [#130](https://github.com/bookademic-team/Bookademic/pull/130) docs(test): Sprint 3 test report and coverage results (#106)
+- [#131](https://github.com/bookademic-team/Bookademic/pull/131) test(unit): in-memory service tests for Booking, Lab and OfficeHours (#106)
+
+**Reviews given**
+
+- [#109](https://github.com/bookademic-team/Bookademic/pull/109) (changes requested → approved), [#110](https://github.com/bookademic-team/Bookademic/pull/110) (changes requested → approved), [#113](https://github.com/bookademic-team/Bookademic/pull/113) (changes requested → approved → changes requested), [#116](https://github.com/bookademic-team/Bookademic/pull/116), [#117](https://github.com/bookademic-team/Bookademic/pull/117), [#124](https://github.com/bookademic-team/Bookademic/pull/124), [#132](https://github.com/bookademic-team/Bookademic/pull/132), [#133](https://github.com/bookademic-team/Bookademic/pull/133) (approved)
+
+### Mehmet Çalışkan
+
+- **GitHub:** [@Mhmt-Clskn](https://github.com/Mhmt-Clskn) · [Sprint 3 commits](https://github.com/bookademic-team/Bookademic/commits/develop?author=Mhmt-Clskn&since=2026-11-24)
+
+**Sprint 3 work**
+
+- EN-04 GitHub Actions CI: backend build, unit, integration and architecture tests, 50 % line-coverage gate, web lint and build; unit-only coverage shown separately in the run summary
+- US-01 register with school e-mail and US-02 log in with JWT and role-based access, including the synthetic demo users; register page and new sign-in screen
+- US-04 in-app notifications: one handler per ADR-0003 event, `/notifications` page and the bell with the unread count
+- Root README: run instructions, demo users, demo journey, tests, CI and coverage
+
+**Issues**
+
+- [#4](https://github.com/bookademic-team/Bookademic/issues/4) EN-04 CI, [#5](https://github.com/bookademic-team/Bookademic/issues/5) US-01, [#6](https://github.com/bookademic-team/Bookademic/issues/6) US-02, [#8](https://github.com/bookademic-team/Bookademic/issues/8) US-04, [#105](https://github.com/bookademic-team/Bookademic/issues/105) README; [#114](https://github.com/bookademic-team/Bookademic/issues/114) code style checks (open, moved to the Final sprint)
+
+**Pull requests (authored, merged)**
+
+- [#113](https://github.com/bookademic-team/Bookademic/pull/113) ci: add GitHub Actions build, test and coverage gate (#4)
+- [#121](https://github.com/bookademic-team/Bookademic/pull/121) US-01 Register with school e-mail (#5)
+- [#122](https://github.com/bookademic-team/Bookademic/pull/122) US-02 Log in and role-based access (#6)
+- [#125](https://github.com/bookademic-team/Bookademic/pull/125) ci: report unit-only coverage separately and pin ReportGenerator (#4)
+- [#126](https://github.com/bookademic-team/Bookademic/pull/126) US-04 In-app notifications (#8)
+- [#127](https://github.com/bookademic-team/Bookademic/pull/127) docs(readme): run instructions and demo users for the MVP (#105)
+- [#134](https://github.com/bookademic-team/Bookademic/pull/134) feat(web): register page and new sign-in screen (#5, #6)
+
+**Reviews given**
+
+- [#109](https://github.com/bookademic-team/Bookademic/pull/109) (commented → approved), [#133](https://github.com/bookademic-team/Bookademic/pull/133) (approved)
+
+### Emir Altunbulak
+
+- **GitHub:** [@emiraltunbulak-dotcom](https://github.com/emiraltunbulak-dotcom) · [Sprint 3 commits](https://github.com/bookademic-team/Bookademic/commits/develop?author=emiraltunbulak-dotcom&since=2026-11-24)
+
+**Sprint 3 work**
+
+- Frontend skeleton: Vite, React, Ant Design layout, React Router, auth context, `api/client.js` with the error-code messages, role-based menu
+- US-17 weekly office, support and training hours with generated slots and the overlap check; screen `/office-hours/weekly`
+- US-18 appointment booking with a topic note and the daily limit; screen `/office-hours/book`
+- US-19 the instructor's appointments of the day with their topics; screen `/office-hours/today`
+- Unit and integration tests for the three stories
+
+**Issues**
+
+- [#103](https://github.com/bookademic-team/Bookademic/issues/103) Frontend skeleton, [#21](https://github.com/bookademic-team/Bookademic/issues/21) US-17, [#22](https://github.com/bookademic-team/Bookademic/issues/22) US-18, [#23](https://github.com/bookademic-team/Bookademic/issues/23) US-19
+
+**Pull requests (authored, merged)**
+
+- [#101](https://github.com/bookademic-team/Bookademic/pull/101) Frontend skeleton (web/)
+- [#110](https://github.com/bookademic-team/Bookademic/pull/110) US-17 Weekly hours (#21)
+- [#111](https://github.com/bookademic-team/Bookademic/pull/111) US-18 Book appointment (#22)
+- [#112](https://github.com/bookademic-team/Bookademic/pull/112) US-19 Daily appointments (#23)
+
+**Reviews given**
+
+- None in Sprint 3
+
 ## Sprint 2 – Requirements & Architecture
 
 Release: `v0.2.0-sprint2` · Milestone: [Sprint 2](https://github.com/bookademic-team/Bookademic/milestone/2?closed=1) · Counts cover the pull requests merged into `develop` for Sprint 2 (#72 … #98). Pull request [#99](https://github.com/bookademic-team/Bookademic/pull/99) (this record) and the release pull request are listed under their owners but not counted.
