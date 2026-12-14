@@ -5,6 +5,7 @@ const TOKEN_KEY = 'bookademic.token';
 export const ERROR_MESSAGES = {
   INVALID_INTERVAL: 'The end time must be after the start time.',
   EMAIL_DOMAIN_NOT_ALLOWED: 'Only school e-mail addresses are accepted.',
+  EMAIL_ALREADY_REGISTERED: 'An account with this e-mail already exists. Please sign in.',
   UNAUTHORIZED: 'Your session has expired. Please sign in again.',
   FORBIDDEN: 'You do not have permission to access this page.',
   NOT_FOUND: 'The record you are looking for was not found.',

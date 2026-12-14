@@ -13,7 +13,8 @@ import MyReservationsPage from './pages/MyReservationsPage';
 import NotFoundPage from './pages/NotFoundPage';
 import NotificationsPage from './pages/NotificationsPage';
 import OfficeHoursPage from './pages/OfficeHoursPage';
-import PlaceholderPage from './pages/PlaceholderPage';
+
+import RegisterPage from './pages/RegisterPage';
 import TodayAppointmentsPage from './pages/TodayAppointmentsPage';
 import ResourceManagementPage from './pages/ResourceManagementPage';
 import TrainingsPage from './pages/TrainingsPage';
@@ -26,7 +27,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
-      <Route path="/register" element={<PlaceholderPage title="Register" story="US-01" />} />
+      <Route path="/register" element={<RegisterPage />} />
       <Route element={guard(<AppLayout />)}>
         <Route index element={<HomePage />} />
         <Route path="notifications" element={<NotificationsPage />} />
