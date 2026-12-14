@@ -13,7 +13,7 @@ import MyReservationsPage from './pages/MyReservationsPage';
 import NotFoundPage from './pages/NotFoundPage';
 import NotificationsPage from './pages/NotificationsPage';
 import OfficeHoursPage from './pages/OfficeHoursPage';
-import PlaceholderPage from './pages/PlaceholderPage';
+
 import RegisterPage from './pages/RegisterPage';
 import TodayAppointmentsPage from './pages/TodayAppointmentsPage';
 import ResourceManagementPage from './pages/ResourceManagementPage';
