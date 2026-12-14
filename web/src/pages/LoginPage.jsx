@@ -1,7 +1,8 @@
-import { Alert, Button, Card, Form, Input } from 'antd';
+import { Alert, Button, Form, Input, Typography } from 'antd';
 import { useState } from 'react';
-import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
+import AuthLayout from '../layout/AuthLayout';
 
 export default function LoginPage() {
   const { user, login } = useAuth();
@@ -9,6 +10,8 @@ export default function LoginPage() {
   const location = useLocation();
   const [error, setError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  // Set by RegisterPage after a successful sign-up.
+  const registeredEmail = location.state?.registeredEmail;
 
   if (user) return <Navigate to="/" replace />;
 
@@ -26,21 +29,25 @@ export default function LoginPage() {
   };
 
   return (
-    <div style={{ display: 'flex', justifyContent: 'center', marginTop: 120 }}>
-      <Card title="Sign in to Bookademic" style={{ width: 360 }}>
-        {error && <Alert type="error" message={error} style={{ marginBottom: 16 }} />}
-        <Form layout="vertical" onFinish={onFinish}>
-          <Form.Item name="email" label="School e-mail" rules={[{ required: true, type: 'email' }]}>
-            <Input />
-          </Form.Item>
-          <Form.Item name="password" label="Password" rules={[{ required: true }]}>
-            <Input.Password />
-          </Form.Item>
-          <Button type="primary" htmlType="submit" block loading={submitting}>
-            Sign in
-          </Button>
-        </Form>
-      </Card>
-    </div>
+    <AuthLayout title="Sign in to Bookademic">
+      {registeredEmail && !error && (
+        <Alert type="success" showIcon title="Your account was created. You can sign in now." style={{ marginBottom: 16 }} />
+      )}
+      {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
+      <Form layout="vertical" onFinish={onFinish} initialValues={{ email: registeredEmail }}>
+        <Form.Item name="email" label="School e-mail" rules={[{ required: true, type: 'email' }]}>
+          <Input autoComplete="email" />
+        </Form.Item>
+        <Form.Item name="password" label="Password" rules={[{ required: true }]}>
+          <Input.Password autoComplete="current-password" />
+        </Form.Item>
+        <Button type="primary" htmlType="submit" block loading={submitting}>
+          Sign in
+        </Button>
+      </Form>
+      <Typography.Paragraph style={{ marginTop: 16, marginBottom: 0, textAlign: 'center' }}>
+        Don&apos;t have an account? <Link to="/register">Register</Link>
+      </Typography.Paragraph>
+    </AuthLayout>
   );
 }
