@@ -27,7 +27,7 @@ On the frontend, most screens are forms, tables, date-range selection and approv
 |---|---|---|
 | Backend | .NET 10 (LTS) + ASP.NET Core Web API | Experience of the technical lead and the team; strong type system. .NET 10 is supported until November 2028. .NET 8 and .NET 9 reach end of support on 10 November 2026, at the very start of the project, so they were not chosen ([Microsoft announcement](https://devblogs.microsoft.com/dotnet/dotnet-8-9-end-of-support/)). |
 | Architectural style | Modular monolith | One deployment unit, one compose service. Modules are separate projects and talk to each other only through contract projects. |
-| Data access | EF Core 10 + Npgsql, code-first migrations | Schema changes are versioned and can be reviewed in pull requests. |
+| Data access | EF Core 10 + Npgsql, code-first migrations (migrations replaced by hand-written SQL files in [ADR-0007](0007-hand-written-sql-schema-files.md); EF Core stays for mapping and queries) | Schema changes are versioned and can be reviewed in pull requests. |
 | Database | PostgreSQL 17 | Conflicts are prevented at database level with `tstzrange` and an `EXCLUDE` constraint (see below). |
 | Authentication | ASP.NET Core JWT Bearer + role-based policies | The 5 roles (RBAC) are enforced with the built-in `[Authorize(Roles=...)]`. Passwords are hashed with ASP.NET Core `PasswordHasher`. |
 | E-mail | MailKit; Mailpit in development | MailHog is no longer maintained; Mailpit does the same job and is actively maintained. |

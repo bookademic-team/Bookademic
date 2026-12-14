@@ -219,6 +219,10 @@ The test strategy, levels and quality gates are described in the [Test Plan](doc
 | [Backend README](backend/README.md) | Backend structure, module and path owners, coding rules, SQL files and seed data | Mürsel |
 | [Web README](web/README.md) | Running the web app, configuration, screens and owners | Emir |
 | [CI Workflow](.github/workflows/ci.yml) | GitHub Actions build, tests and 50 % coverage gate (EN-04) | Mehmet |
+| [ADR-0004 Shared Transaction](docs/adr/0004-shared-transaction-across-modules.md) | One transaction across module DbContexts (unit of work), events after commit, advisory locks | Mürsel |
+| [ADR-0005 No-Show Lab Reservations](docs/adr/0005-no-show-lab-reservations.md) | Approved lab reservations that are never picked up are auto-completed as no-shows | Mürsel |
+| [ADR-0006 Login Throttling](docs/adr/0006-login-rate-limiting.md) | 5 login attempts per minute per IP, then 429 (design; implemented in the Final) | Mürsel |
+| [ADR-0007 SQL Schema Files](docs/adr/0007-hand-written-sql-schema-files.md) | Hand-written PostgreSQL files with checksums instead of EF Core migrations | Mürsel |
 
 ## Repository structure
 
