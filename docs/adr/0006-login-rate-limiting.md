@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Proposed (13 Dec 2026, in review in the #104 pull request; design in Sprint 3; implementation and contract change in the Final sprint, NFR-SEC-08 is *Could*) |
+| Status | Accepted (approved in the review of PR #133; design in Sprint 3; implementation and contract change in the Final sprint, NFR-SEC-08 is *Could*) |
 | Date | 2026-12-13 |
 | Decision owner (A) | Mürsel – Lead Software Architect |
 | Consulted (C) | Mehmet (US-02 owner, DevOps), Mirac (QA) |
@@ -22,7 +22,8 @@
 3. **Configurable.** `RateLimiting:Login:PermitLimit` and `RateLimiting:Login:WindowSeconds` in configuration (defaults 5 and 60). The integration tests use a separate test with its own partition, so the other login tests are not throttled.
 4. **Contract first (O3).** `429` and the `TOO_MANY_REQUESTS` code are added to `POST /auth/login` in OpenAPI before the code is merged; the Web App shows the message from `client.js`.
 5. **Counted per IP, not per account.** Counting per account would let an attacker lock out a real user by sending wrong passwords for their e-mail.
-6. **Behind a reverse proxy** (not in Sprint 3/Final, the compose stack has no proxy) the forwarded-headers middleware must run first so the real client IP is used.
+6. **Every attempt counts, successful ones too.** The built-in limiter decides before the request reaches the controller, so it cannot know whether the password was right. This matches NFR-SEC-08, which counts *attempts* ("the 6th login attempt within 1 minute"). A real user logs in once and is never affected; only a client that logs in more than 5 times a minute from one IP is slowed down.
+7. **Behind a reverse proxy** (not in Sprint 3/Final, the compose stack has no proxy) the forwarded-headers middleware must run first so the real client IP is used.
 
 ## Consequences
 
@@ -36,6 +37,7 @@
 
 - Counters are in memory per API instance: they are lost on restart and not shared between instances. Fine for the single-instance deployment of ADR-0001.
 - Many users behind one NAT (for example the campus network) share one IP; 5 attempts per minute is high enough for real users and is configurable.
+- Successful logins also use up the limit (point 6). Counting only failures would need a custom limiter that runs after the password check (for example a per-IP counter incremented in `LoginService` on 401); this is left as an option if the simple limiter turns out to be too strict.
 - Not implemented in Sprint 3: NFR-SEC-08 is *Could*, the contract change was open (O3), and the MVP stories had priority.
 
 ## Alternatives considered

@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Proposed (13 Dec 2026, in review in the #104 pull request; implemented in Sprint 3: backend skeleton #109; used by US-17, US-18, US-14 and US-20) |
+| Status | Accepted (approved in the review of PR #133; implemented in Sprint 3: backend skeleton #109; used by US-17, US-18, US-14 and US-20) |
 | Date | 2026-12-13 |
 | Decision owner (A) | Mürsel – Lead Software Architect |
 | Consulted (C) | Emir (M4 Office Hours), Melih (M3 Lab), Mirac (QA, US-07/US-20) |

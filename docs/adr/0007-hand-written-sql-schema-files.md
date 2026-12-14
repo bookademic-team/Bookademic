@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Proposed (13 Dec 2026, in review in the #104 pull request; implemented in Sprint 3: backend skeleton #109; every module's tables since) |
+| Status | Accepted (approved in the review of PR #133; implemented in Sprint 3: backend skeleton #109; every module's tables since) |
 | Date | 2026-12-13 |
 | Decision owner (A) | Mürsel – Lead Software Architect |
 | Consulted (C) | Mirac (review of #109: checksums, seed rule, numbering), Mehmet (DevOps, compose), all story owners |
