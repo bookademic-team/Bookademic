@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- M2 Booking Core (internal). Owners: Mürsel (US-06, US-08), Sıla (US-09: Engine/BookingEngine.Cancel.cs + cancel endpoint).
+       No other module may reference this project (ArchitectureTests). -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Bookademic.SharedKernel\Bookademic.SharedKernel.csproj" />
+    <ProjectReference Include="..\Bookademic.Booking.Contracts\Bookademic.Booking.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- This module's database files, applied at API startup (SqlScriptRunner). Seed = synthetic demo data, Development/compose only. -->
+    <EmbeddedResource Include="Persistence\Sql\*.sql" LogicalName="sql/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Persistence\Seed\*.sql" LogicalName="seed/%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Bookademic.Tests" />
+    <InternalsVisibleTo Include="Bookademic.IntegrationTests" />
+  </ItemGroup>
+</Project>

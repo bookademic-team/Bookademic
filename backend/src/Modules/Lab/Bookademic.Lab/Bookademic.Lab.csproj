@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- M3 Lab (internal). Owners: Melih (US-11, US-13, US-14), Sıla (US-12 catalogue list/filter),
+       Mürsel (Eligibility/LabEligibilityPolicy.cs + lab_approvals/training_authorizations tables, with US-06). -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Bookademic.SharedKernel\Bookademic.SharedKernel.csproj" />
+    <ProjectReference Include="..\Bookademic.Lab.Contracts\Bookademic.Lab.Contracts.csproj" />
+    <ProjectReference Include="..\..\Booking\Bookademic.Booking.Contracts\Bookademic.Booking.Contracts.csproj" />
+    <ProjectReference Include="..\..\OfficeHours\Bookademic.OfficeHours.Contracts\Bookademic.OfficeHours.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- This module's database files, applied at API startup (SqlScriptRunner). Seed = synthetic demo data, Development/compose only. -->
+    <EmbeddedResource Include="Persistence\Sql\*.sql" LogicalName="sql/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Persistence\Seed\*.sql" LogicalName="seed/%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Bookademic.Tests" />
+    <InternalsVisibleTo Include="Bookademic.IntegrationTests" />
+  </ItemGroup>
+</Project>

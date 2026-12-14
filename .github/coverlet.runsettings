@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-04 (#4): coverage settings for the CI gate (line coverage >= 50%).
+     Excluded: the API host (startup and wiring only) and the *.Contracts projects (interfaces, records, enums).
+     Run locally from backend/: dotnet test -collect:"XPlat Code Coverage" -settings ../.github/coverlet.runsettings -->
+<RunSettings>
+  <DataCollectionRunSettings>
+    <DataCollectors>
+      <DataCollector friendlyName="XPlat code coverage">
+        <Configuration>
+          <Format>cobertura</Format>
+          <Exclude>[Bookademic.Api]*,[*.Contracts]*</Exclude>
+        </Configuration>
+      </DataCollector>
+    </DataCollectors>
+  </DataCollectionRunSettings>
+</RunSettings>
