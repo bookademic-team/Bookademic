@@ -8,6 +8,9 @@ export const ERROR_MESSAGES = {
   UNAUTHORIZED: 'Your session has expired. Please sign in again.',
   FORBIDDEN: 'You do not have permission to access this page.',
   NOT_FOUND: 'The record you are looking for was not found.',
+  LAB_APPROVAL_REQUIRED: 'You need an active lab approval from an instructor for this device category.',
+  TRAINING_REQUIRED: 'You need a completed training for this device category.',
+  RESOURCE_IN_MAINTENANCE: 'This device is under maintenance and cannot be reserved.',
   SLOT_UNAVAILABLE: 'The selected time is already taken. Please choose another time.',
   DAILY_APPOINTMENT_LIMIT:
     'You can book only one appointment per day with the same staff member (instructor or research assistant).',
