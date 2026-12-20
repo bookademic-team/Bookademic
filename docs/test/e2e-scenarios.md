@@ -155,9 +155,10 @@ This is the main journey of the [README](../../README.md#demo-journey-sprint-3-m
 
 **E2E-16-02 – A device in maintenance cannot be reserved**
 - **Given** the device is in maintenance and Student is eligible for its category.
-- **When** Student tries to reserve the device.
-- **Then** the resource-in-maintenance message is shown and no reservation is created.
+- **When** Student opens *Reserve lab equipment* from the menu.
+- **Then** the device is listed as "(under maintenance)" and cannot be selected, so no reservation can be created.
 - **And** the device is not listed in the catalog when Student filters by a time interval (US-12).
+- The API answer for a direct request (409 `RESOURCE_IN_MAINTENANCE`) has no visible effect in the UI, so it is covered by the integration tests of US-16, not here.
 
 **E2E-16-03 – Reason is required**
 - **Given** I am logged in as Assistant and the Start maintenance dialog is open.
@@ -222,7 +223,7 @@ This is the main journey of the [README](../../README.md#demo-journey-sprint-3-m
 | US-22 | Mürsel | E2E-22-01, E2E-22-02 | FR-M4-09 |
 | US-23 | Sıla | E2E-23-01, E2E-23-02 | FR-M1-10 |
 
-Every Should story has at least one scenario, as the Definition of Done of the Final sprint requires. Story owners may add scenarios for their own story in the same format; the PO checks them in the PR review. The results (passed, failed, skipped, with the run link) go to the Final section of the [test plan](../test-plan.md).
+Every Should story has at least one scenario, as the Definition of Done of the Final sprint requires. Story owners may add scenarios for their own story in the same format; the PO checks them in the PR review. The results (passed, failed, skipped, with the run link) go to the Final test report in the [test plan](../test-plan.md).
 
 ## 6. Open points
 
