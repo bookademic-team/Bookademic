@@ -18,6 +18,7 @@ public static class LabModule
         services.AddScoped<ResourceSearchService>();   // US-12 Sıla
         services.AddScoped<LabApprovalService>();   // US-13 Melih
         services.AddScoped<TrainingService>();   // US-14 Melih
+        services.AddScoped<MaintenanceService>();   // US-16 Melih
         return services;
     }
 }
