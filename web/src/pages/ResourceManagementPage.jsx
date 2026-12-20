@@ -184,7 +184,7 @@ export default function ResourceManagementPage() {
       </Flex>
 
       {listError && (
-        <Alert type="info" showIcon style={{ marginBottom: 16 }} message={`The resource list could not be loaded: ${listError}`} />
+        <Alert type="info" showIcon style={{ marginBottom: 16 }} title={`The resource list could not be loaded: ${listError}`} />
       )}
 
       <Table rowKey="id" columns={columns} dataSource={resources} loading={loading} pagination={{ pageSize: 10 }} />
@@ -197,7 +197,7 @@ export default function ResourceManagementPage() {
         onOk={() => form.submit()}
         onCancel={() => setEditing(null)}
       >
-        {formError && <Alert type="error" showIcon style={{ marginBottom: 16 }} message={formError} />}
+        {formError && <Alert type="error" showIcon style={{ marginBottom: 16 }} title={formError} />}
         <Form form={form} layout="vertical" onFinish={save} initialValues={{ type: 'DEVICE' }}>
           <Form.Item name="name" label="Name" rules={[...required('Name'), { max: 120 }]}>
             <Input placeholder="Rigol DS1054Z" maxLength={120} />
@@ -230,9 +230,9 @@ export default function ResourceManagementPage() {
           type="warning"
           showIcon
           style={{ marginBottom: 16 }}
-          message="All future pending and approved reservations of this resource will be cancelled and their owners will be notified."
+          title="All future pending and approved reservations of this resource will be cancelled and their owners will be notified."
         />
-        {maintenanceError && <Alert type="error" showIcon style={{ marginBottom: 16 }} message={maintenanceError} />}
+        {maintenanceError && <Alert type="error" showIcon style={{ marginBottom: 16 }} title={maintenanceError} />}
         <Form form={maintenanceForm} layout="vertical" onFinish={startMaintenance}>
           <Form.Item name="reason" label="Reason" rules={reasonRules}>
             <Input.TextArea rows={3} placeholder="Calibration of the probe" maxLength={REASON_MAX} showCount />
