@@ -2,6 +2,7 @@ import { Route, Routes } from 'react-router-dom';
 import { ROLES, STAFF } from './auth/roles';
 import AppLayout from './layout/AppLayout';
 import BookAppointmentPage from './pages/BookAppointmentPage';
+import CalendarPage from './pages/CalendarPage';
 import CancelOfficeHourDayPage from './pages/CancelOfficeHourDayPage';
 import HomePage from './pages/HomePage';
 import LabCatalogPage from './pages/LabCatalogPage';
@@ -32,6 +33,7 @@ export default function App() {
         <Route index element={<HomePage />} />
         <Route path="notifications" element={<NotificationsPage />} />
         <Route path="my-reservations" element={guard(<MyReservationsPage />, [STUDENT])} />
+        <Route path="calendar" element={guard(<CalendarPage />, [STUDENT])} />
         <Route path="lab" element={guard(<LabCatalogPage />, [STUDENT])} />
         <Route path="lab/reserve" element={guard(<LabReservePage />, [STUDENT])} />
         <Route path="lab/requests" element={guard(<LabRequestsPage />, [RESEARCH_ASSISTANT, ADMIN])} />

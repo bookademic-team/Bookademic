@@ -19,6 +19,7 @@ public static class LabModule
         services.AddScoped<LabApprovalService>();   // US-13 Melih
         services.AddScoped<TrainingService>();   // US-14 Melih
         services.AddScoped<MaintenanceService>();   // US-16 Melih
+        services.AddScoped<IReservationDescriber, LabReservationDescriber>();   // US-10 Emir (calendar titles)
         return services;
     }
 }

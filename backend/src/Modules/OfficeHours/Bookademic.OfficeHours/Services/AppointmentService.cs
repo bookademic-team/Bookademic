@@ -63,8 +63,12 @@ public sealed class AppointmentService(
             schedule.Location, null, slot.StartsAt, slot.EndsAt, reservation.Status);
     }
 
-    /// <summary>pg_advisory_xact_lock is released automatically at commit or rollback (same pattern as US-17).</summary>
     private Task LockStudentHostDayAsync(Guid studentId, Guid hostId, DateOnly day, CancellationToken ct) =>
+        LockStudentHostDayAsync(db, studentId, hostId, day, ct);
+
+    /// <summary>pg_advisory_xact_lock is released automatically at commit or rollback (same pattern as US-17).
+    /// Also used by US-21 (RedirectService), so a booking and a redirect for the same student, host and day wait for each other.</summary>
+    internal static Task LockStudentHostDayAsync(OfficeHoursDbContext db, Guid studentId, Guid hostId, DateOnly day, CancellationToken ct) =>
         db.Database.ExecuteSqlInterpolatedAsync(
             $"SELECT pg_advisory_xact_lock(hashtextextended({$"office_hours.daily_limit:{studentId}:{hostId}:{day:yyyy-MM-dd}"}, 0))", ct);
 
