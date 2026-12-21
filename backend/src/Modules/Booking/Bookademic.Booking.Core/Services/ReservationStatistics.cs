@@ -10,11 +10,11 @@ public sealed class ReservationStatistics(BookingDbContext db) : IReservationSta
     public async Task<IReadOnlyList<ReservationSnapshot>> ListStartingInAsync(ReservationKind kind, DateTimeOffset from,
         DateTimeOffset to, CancellationToken ct = default)
     {
-        // Npgsql writes timestamptz parameters in UTC only.
-        from = from.ToUniversalTime();
-        to = to.ToUniversalTime();
+        // StartsAt is not a column: the time is the tstzrange "period" (UTC DateTime bounds), as in CalendarService.
+        var fromUtc = from.UtcDateTime;
+        var toUtc = to.UtcDateTime;
         var rows = await db.Reservations.AsNoTracking()
-            .Where(r => r.Kind == kind && r.StartsAt >= from && r.StartsAt < to)
+            .Where(r => r.Kind == kind && r.Period.LowerBound >= fromUtc && r.Period.LowerBound < toUtc)
             .ToListAsync(ct);
         return rows.Select(r => r.ToSnapshot()).ToList();
     }
