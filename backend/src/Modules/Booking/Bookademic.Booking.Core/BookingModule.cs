@@ -16,6 +16,7 @@ public static class BookingModule
         services.AddScoped<IBookingEngine, BookingEngine>();
         services.AddScoped<ReservationQueryService>();   // US-08 Mürsel
         services.AddScoped<CalendarService>();   // US-10 Emir
+        services.AddScoped<IReservationStatistics, ReservationStatistics>();   // US-05 Sıla (usage report of M1)
         // Register your services here, e.g. services.AddScoped<ResourceService>();
         return services;
     }

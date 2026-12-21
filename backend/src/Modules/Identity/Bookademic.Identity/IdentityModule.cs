@@ -30,6 +30,9 @@ public static class IdentityModule
         services.AddSingleton<JwtTokenIssuer>();
         services.AddScoped<LoginService>();
 
+        // US-05 usage report, GET /reports/usage (FR-M1-09); reads M2, M3 and M4 through their contracts
+        services.AddScoped<UsageReportService>();
+
         // US-04 in-app notifications: one handler per event of ADR-0003, GET /notifications
         services.AddScoped<NotificationService>();
         services.AddScoped<IEventHandler<ReservationStatusChanged>, ReservationStatusChangedHandler>();
