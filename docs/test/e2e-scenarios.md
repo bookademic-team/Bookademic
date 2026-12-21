@@ -25,7 +25,7 @@ These scenarios are the acceptance tests of the product, written from the user's
 | Secretary | SECRETARY | `demo.secretary1@ankarabilim.edu.tr` |
 | Admin | ADMIN | `demo.admin@ankarabilim.edu.tr` |
 
-- **Test data is independent per run.** The seed has users only. Each scenario creates its own device with a unique category (for example `E2E-Scope-<timestamp>`) and its own hours on a weekday in the future, so scenarios do not depend on each other or on the order they run in, and they can run again on the same database.
+- **Test data is independent per run.** The seed has users only. Each run uses one run category `E2E-Scope-<runId>`. Student's eligibility for it (lab approval and training, B6) is prepared **once per run** by E2E-MVP-01, which is the Playwright setup project (§2, §3). Every other scenario creates its **own device in the run category** and its own hours on a weekday in the future, so scenarios do not depend on each other's data, and a run can be repeated on the same database.
 - **Errors:** an API error appears in the UI as the English message chosen by its `code` (`web/src/api/client.js`, [ui-screens.md §8](../ui-screens.md)). A scenario checks the visible message, not the HTTP status.
 - **Menu check (DoD):** every scenario that opens a screen opens it **from the menu**, not by typing the URL. This is the "screen can be opened from the menu" item of the Definition of Done.
 - **Not covered here:** rules that are already fully covered by integration tests and have no visible effect in the UI (for example the database exclusion constraint under concurrent requests, FR-M2-04) are not repeated as E2E scenarios.
@@ -35,9 +35,10 @@ These scenarios are the acceptance tests of the product, written from the user's
 | Data | Value | Created by |
 |---|---|---|
 | Users | the six demo accounts above | seed (`001_demo_users.sql`) |
-| Device | `type = DEVICE`, `name = E2E Oscilloscope <timestamp>`, `category = E2E-Scope-<timestamp>`, `location = Lab B-101` | B2 (API, as Assistant) |
+| Run category | `E2E-Scope-<runId>`, one per run | setup project (E2E-MVP-01) |
+| Device | `type = DEVICE`, `name = E2E Oscilloscope <runId>-<n>`, `category` = the run category, `location = Lab B-101` | B2 (API, as Assistant), one per scenario |
 | Office hours | `OFFICE_HOUR`, Instructor, next Wednesday 10:00–12:00, `slotMinutes = 20`, `location = Room A-204` | B3 (API) |
-| Training hours | `TRAINING`, Assistant, device category of B2, `slotMinutes = 20`, `location = Lab B-101` (today, see the note in §2) | B4 (API) |
+| Training hours | `TRAINING`, Assistant, the run category, `slotMinutes = 20`, `location = Lab B-101`, today from the next full minute (see the note in §2) | B4 (API), once per run |
 | Support hours | `SUPPORT`, Assistant, next Thursday 14:00–16:00, `slotMinutes = 20`, `location = Lab B-101` | B5 (API) |
 | Lab reservation | the device of B2, next Friday 10:00–11:00, `purpose = E2E test` | B7 (UI or API, as Student) |
 | Topic notes | "I need an oscilloscope for my project" (≥ 10 characters) | in the scenario |
@@ -52,28 +53,33 @@ These steps are used by several scenarios. In Playwright they are helper functio
 | Step | Meaning |
 |---|---|
 | **B1** Log in as *X* | Open `/login`, enter the e-mail and `Demo1234!` of *X*, submit; the home page shows *X*'s name and role. |
-| **B2** A device exists | As Assistant, through the API: `POST /resources` with `type = DEVICE`, a unique `category`, `location = Lab B-101`. Returns the resource id and category. |
+| **B2** A device exists | As Assistant, through the API: `POST /resources` with `type = DEVICE`, the run category (unless the scenario says otherwise), `location = Lab B-101`. Returns the resource id. |
 | **B3** Office hours exist | As Instructor, through the API: `POST /office-hours` with `type = OFFICE_HOUR` on a future weekday, `slotMinutes = 20`. |
-| **B4** Training hours exist | As Assistant, through the API: `POST /office-hours` with `type = TRAINING` and the device category of B2. |
+| **B4** Training hours exist | **Once per run**, in the setup project. As Assistant, through the API: `POST /office-hours` with `type = TRAINING`, the run category and today's weekday; `startTime` is the next full minute, or the end of the Assistant's last schedule today if that is later (reruns on the same database). |
 | **B5** Support hours exist | As Assistant, through the API: `POST /office-hours` with `type = SUPPORT`. |
-| **B6** Student is eligible for the device | Student has an office-hour appointment (B3), Instructor granted a lab approval for the category (US-13), Student completed training for the category (US-14). See §3, steps 2–4. |
-| **B7** An approved lab reservation exists | B6, then Student creates a lab reservation for the device in the future (US-06) and Assistant approves it (US-08). |
+| **B6** Student is eligible for the device | **Once per run**, in the setup project (E2E-MVP-01, §3 steps 2–4): Student has an office-hour appointment (B3), Instructor granted a lab approval for the run category (US-13), Student completed training for the run category (US-14). Approval and training are per category, so Student can then reserve every device of the run category. |
+| **B7** An approved lab reservation exists | B6 (setup project), then Student creates a lab reservation for the scenario's own device in the future (US-06) and Assistant approves it (US-08). |
 
-> **Note for automation (training must have started).** Since the review of #120, a training can be recorded only after its start time, and a slot that has already started cannot be booked (C1). To prepare B6 without waiting, the helper books a training slot that starts within the next minute and waits until it has started before it records the training. Slots are generated from the schedule's `startTime` in steps of `slotMinutes`, so the helper creates a training schedule for today whose `startTime` is the next full minute. If this is not possible in CI, the alternative is a test-only seed of an `APPROVED` training appointment in the past; Mirac decides which one.
+> **Note for automation (training must have started) – decision (Mirac, review of #146): a near training slot, prepared once per run, no test-only seed.** Since the review of #120, a training can be recorded only after its start time, and a slot that has already started cannot be booked (C1). Waiting for a slot in every scenario does not work with the current code:
+> - there is no endpoint to delete or end a schedule, and the same host's hours cannot overlap, so a second training schedule for the Assistant on the same day within one slot length returns 409 `SCHEDULE_OVERLAP`;
+> - one slot holds one appointment and only one research assistant is seeded, so only one started training can be prepared per wait;
+> - the *My office hours* time picker has `minuteStep = 5`, so "the next full minute" is possible only through the API, not in the UI.
+>
+> So B4 and B6 run once per run in a Playwright **setup project**: the helper creates the Assistant's training schedule for today through the API (B4), Student books its first slot through the API, and the helper waits until the slot has started. E2E-MVP-01 is that setup project, and every scenario that needs B6 or B7 depends on it.
 
 ## 3. MVP demo journey (Sprint 3 stories)
 
-This is the main journey of the [README](../../README.md#demo-journey-sprint-3-mvp) (NFR-REL-08: three consecutive green runs). It runs as one test in this order, because each step uses the result of the step before.
+This is the main journey of the [README](../../README.md#demo-journey-sprint-3-mvp) (NFR-REL-08: three consecutive green runs). It runs as one test in this order, because each step uses the result of the step before. It is also the **setup project** of the run (§2): it prepares B4 and B6 for the run category, and every scenario that needs B6 or B7 runs after it.
 
 **E2E-MVP-01 – From office hour to an approved lab reservation**
 
 | Step | Story | Given / When / Then |
 |---|---|---|
 | 1 | US-17 | **Given** I am logged in as Instructor. **When** I open *My office hours* from the menu and add weekly office hours for a future weekday. **Then** the schedule is listed and its slots are generated. |
-| 1b | US-17 | **Given** I am logged in as Assistant and a device exists (B2). **When** I open *My office hours* and add weekly training hours for the device category. **Then** the training schedule is listed with the category. |
+| 1b | US-17 | **Given** I am logged in as Assistant and a device of the run category exists (B2). **When** I open *My office hours* and add weekly training hours for the run category on a **future weekday**. **Then** the training schedule is listed with the category. (This step checks the form; the training recorded in step 4 uses the near slot of B4.) |
 | 2 | US-18 | **Given** I am logged in as Student. **When** I open *Book appointment* from the menu, pick the Instructor's free slot and enter the topic "I need an oscilloscope for my project". **Then** the appointment is shown as `APPROVED`. |
-| 3 | US-13 | **Given** I am logged in as Instructor. **When** I open *Lab approvals* from the menu, pick the day of the appointment and grant a lab approval for the device category with an end date in the future. **Then** the approval appears under "Approvals I granted" with its device category and "Valid until" date. |
-| 4 | US-14 | **Given** Student has booked a training slot of the category that has started (see note in §2). **When** I, as Assistant, open *Trainings* from the menu, pick the day and click **Record training completed**. **Then** the student is listed under "Training authorizations" with the device category and a "Valid until" date, and the Instructor sees a `TRAINING_GRANTED` notification. |
+| 3 | US-13 | **Given** I am logged in as Instructor. **When** I open *Lab approvals* from the menu, pick the day of the appointment and grant a lab approval for the run category with an end date in the future. **Then** the approval appears under "Approvals I granted" with the category and "Valid until" date. |
+| 4 | US-14 | **Given** Student has booked the near training slot of B4, and it has started (see the note in §2). **When** I, as Assistant, open *Trainings* from the menu, pick today and click **Record training completed**. **Then** the student is listed under "Training authorizations" with the run category and a "Valid until" date, and the Instructor sees a `TRAINING_GRANTED` notification. |
 | 5 | US-06 | **Given** I am logged in as Student. **When** I open *Reserve lab equipment* from the menu, pick the device and a future time range and submit. **Then** the reservation is shown as `PENDING`. |
 | 6 | US-08 | **Given** I am logged in as Assistant. **When** I open *Lab requests* from the menu and approve the pending request. **Then** it disappears from the pending list, and Student sees a `RESERVATION_APPROVED` notification. |
 
@@ -81,8 +87,8 @@ This is the main journey of the [README](../../README.md#demo-journey-sprint-3-m
 
 | ID | Story | Scenario |
 |---|---|---|
-| E2E-MVP-02 | US-06 | **Given** a device exists and Student has **no** lab approval for its category. **When** Student submits a reservation for it. **Then** the page shows the lab-approval-required message and no reservation is created. |
-| E2E-MVP-03 | US-06 | **Given** an approved reservation of the device exists (B7). **When** Student 2, who is also eligible, requests an overlapping time range. **Then** the page shows the slot-unavailable message. |
+| E2E-MVP-02 | US-06 | **Given** a device of **another category** exists (not the run category, B2 with its own `E2E-Other-<runId>-<n>`), so Student has **no** lab approval for its category. **When** Student submits a reservation for it. **Then** the page shows the lab-approval-required message and no reservation is created. |
+| E2E-MVP-03 | US-06 | **Given** an approved reservation of the device exists (B7). **When** Student requests an overlapping time range on the same device. **Then** the page shows the slot-unavailable message (409 `SLOT_UNAVAILABLE` is returned whoever owns the first reservation). |
 | E2E-MVP-04 | US-02 | **Given** I am logged in as Student. **When** I type the URL `/lab/requests`. **Then** the 403 page is shown, and *Lab requests* is not in my menu. |
 | E2E-MVP-05 | US-12 | **Given** I am logged in as Student. **When** I open *Lab catalog* from the menu and filter by a category that does not exist. **Then** the empty state is shown, not an error. |
 | E2E-MVP-06 | US-20 | **Given** Student has an office-hour appointment on a future date. **When** Secretary opens *Office hour cancellations* from the menu and cancels the Instructor's office hours for that date with a reason. **Then** the result says "1 appointment(s) cancelled, 1 student(s) notified", and Student sees an `OFFICE_HOUR_CANCELLED` notification. |
@@ -121,7 +127,7 @@ This is the main journey of the [README](../../README.md#demo-journey-sprint-3-m
 
 **E2E-10-01 – All my bookings in one list**
 - **Given** Student has an office-hour appointment, a training appointment and a lab reservation in the same week, and Student 2 has a booking in the same week.
-- **When** I, as Student, open the calendar from the menu and select that week.
+- **When** I, as Student, open *My calendar* from the menu and select that week.
 - **Then** I see my three bookings in time order, each with its type label (appointment, training, lab reservation) and status.
 - **And** Student 2's booking is not shown.
 
@@ -174,7 +180,7 @@ This is the main journey of the [README](../../README.md#demo-journey-sprint-3-m
 
 **E2E-21-01 – Instructor redirects to a support hour**
 - **Given** Student has an office-hour appointment with Instructor, Assistant has support hours with a free slot (B5), and I am logged in as Instructor.
-- **When** I open *Today's appointments* from the menu, choose **Redirect to assistant** on Student's appointment and pick the free support slot.
+- **When** I open *Today's appointments* from the menu, pick the day of the appointment, choose **Redirect to assistant** on Student's appointment and pick the support hours and the free slot.
 - **Then** the old appointment is shown as `CANCELLED`.
 - **And** when Student logs in, a new support appointment with the same topic is listed as `APPROVED`, and the notifications show an `APPOINTMENT_REDIRECTED` message.
 
@@ -229,6 +235,6 @@ Every Should story has at least one scenario, as the Definition of Done of the F
 
 | # | Point | Owner |
 |---|---|---|
-| O1 | Preparing a training that has already started (§2 note): wait for a near slot, or a test-only seed. | Mirac |
-| O2 | Route names of the new screens (US-03, US-05, US-10, US-15, US-21, US-22) are chosen by the story owner; the scenarios refer to the menu item, not to the URL. US-16 adds its buttons to the existing *Manage resources* screen. | Story owners |
+| O1 | Preparing a training that has already started: **decided** in the review of #146 – a near training slot, prepared once per run in the setup project (§2 note). No test-only seed. | Mirac (done) |
+| O2 | Route names of the new screens (US-03, US-05, US-15, US-22) are chosen by the story owner; the scenarios refer to the menu item, not to the URL. Done: US-10 *My calendar* (#148), US-21 **Redirect to assistant** on *Today's appointments* (#149), US-16 buttons on *Manage resources* (#147). | Story owners |
 | O3 | E2E-23-02 stops a container; it needs a separate CI job or a manual run. | Mirac, Mehmet |
