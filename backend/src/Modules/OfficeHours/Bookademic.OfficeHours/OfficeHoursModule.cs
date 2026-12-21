@@ -19,6 +19,7 @@ public static class OfficeHoursModule
         services.AddScoped<IAppointmentLookup, AppointmentLookup>();
         services.AddScoped<AppointmentService>();
          services.AddScoped<DayCancellationService>();   // US-20 Mirac
+        services.AddScoped<RedirectService>();   // US-21 Emir
         // Register your services here, e.g. services.AddScoped<ResourceService>();
         return services;
     }
