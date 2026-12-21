@@ -15,6 +15,7 @@ public static class BookingModule
         services.AddModuleDbContext<BookingDbContext>(BookingDbContext.SchemaName);
         services.AddScoped<IBookingEngine, BookingEngine>();
         services.AddScoped<ReservationQueryService>();   // US-08 Mürsel
+        services.AddScoped<CalendarService>();   // US-10 Emir
         // Register your services here, e.g. services.AddScoped<ResourceService>();
         return services;
     }
