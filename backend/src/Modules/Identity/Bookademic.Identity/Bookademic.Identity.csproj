@@ -5,6 +5,8 @@
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
     <!-- US-02: issues the JWT access token (JsonWebTokenHandler), same library the host uses to validate it. -->
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+    <!-- US-23: e-mail copy of the notifications (ADR-0003 §3). -->
+    <PackageReference Include="MailKit" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\..\Bookademic.SharedKernel\Bookademic.SharedKernel.csproj" />

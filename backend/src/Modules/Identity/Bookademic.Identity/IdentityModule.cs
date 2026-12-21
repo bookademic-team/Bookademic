@@ -36,6 +36,13 @@ public static class IdentityModule
         services.AddScoped<IEventHandler<OfficeHourDayCancelled>, OfficeHourDayCancelledHandler>();
         services.AddScoped<IEventHandler<AppointmentRedirected>, AppointmentRedirectedHandler>();
         services.AddScoped<IEventHandler<TrainingGranted>, TrainingGrantedHandler>();
+
+        // US-23 Sıla: e-mail copy of every notification through SMTP (Mailpit in development), FR-M1-10
+        services.AddOptions<SmtpOptions>().BindConfiguration(SmtpOptions.SectionName);
+        services.AddSingleton<EmailQueue>();
+        services.AddSingleton<IEmailSender, SmtpEmailSender>();
+        services.AddSingleton<NotificationEmailer>();
+        services.AddHostedService<EmailDispatcher>();   // ADR-0003 §3: sends the queue in the background, 3 retries
         return services;
     }
 }
