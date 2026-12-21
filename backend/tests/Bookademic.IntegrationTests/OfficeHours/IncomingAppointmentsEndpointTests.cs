@@ -66,7 +66,9 @@ public class IncomingAppointmentsEndpointTests(ApiFactory api)
         var all = (await host.GetFromJsonAsync<JsonElement[]>(
             $"/api/v1/office-hours/{id}/slots?from={Q(now)}&to={Q(now.AddDays(21))}"))!;
         // Skip today if part of it has already passed, so the first slots are always one full day.
-        var fullDay = all.GroupBy(IstanbulDate).First(g => g.Count() == all.Count(s => IstanbulDate(s) == IstanbulDate(all[^1]))).Key;
+        // The last day of the window can be partial too (when the test runs during the hour), so use the largest day.
+        var perDay = all.GroupBy(IstanbulDate).Max(g => g.Count());
+        var fullDay = all.GroupBy(IstanbulDate).First(g => g.Count() == perDay).Key;
         return all.SkipWhile(s => IstanbulDate(s) != fullDay).ToArray();
     }
 

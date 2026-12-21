@@ -18,6 +18,7 @@ public static class OfficeHoursModule
         services.AddScoped<IEligibilityPolicy>(sp => sp.GetRequiredService<DailyAppointmentLimitPolicy>());
         services.AddScoped<IAppointmentLookup, AppointmentLookup>();
         services.AddScoped<AppointmentService>();
+        services.AddScoped<IReservationDescriber, AppointmentDescriber>();   // US-10 Emir
          services.AddScoped<DayCancellationService>();   // US-20 Mirac
         // Register your services here, e.g. services.AddScoped<ResourceService>();
         return services;

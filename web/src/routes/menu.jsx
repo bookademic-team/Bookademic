@@ -11,6 +11,7 @@ export const MENU = [
   { key: '/', label: 'Home', icon: <HomeOutlined /> },
   { key: '/notifications', label: 'Notifications', icon: <BellOutlined /> },
   { key: '/my-reservations', label: 'My reservations', icon: <BookOutlined />, roles: [STUDENT] },
+  { key: '/calendar', label: 'My calendar', icon: <CalendarOutlined />, roles: [STUDENT] },
   { key: '/lab', label: 'Lab catalog', icon: <ExperimentOutlined />, roles: [STUDENT] },
   { key: '/lab/reserve', label: 'Reserve lab equipment', icon: <CalendarOutlined />, roles: [STUDENT] },
   { key: '/lab/requests', label: 'Lab requests', icon: <InboxOutlined />, roles: [RESEARCH_ASSISTANT, ADMIN] },

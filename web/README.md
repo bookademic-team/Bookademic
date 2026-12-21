@@ -26,6 +26,7 @@ From the repo root: `docker compose up --build`, then open http://localhost:5173
 | /login | US-02 | Mehmet | public |
 | /notifications | US-04 | Mehmet | everyone |
 | /my-reservations | US-09 | Sıla | STUDENT |
+| /calendar | US-10 | Emir | STUDENT |
 | /lab | US-12 | Sıla | STUDENT |
 | /lab/reserve | US-06 | Mürsel | STUDENT |
 | /lab/requests | US-08 | Mürsel | RESEARCH_ASSISTANT, ADMIN |
