@@ -76,6 +76,18 @@ async function slotAt(request, token, scheduleId, startsAt) {
 const book = (request, token, slotId) =>
   ok(request, token, 'POST', '/appointments', { slotId, topic: 'I need an oscilloscope for my project' });
 
+/** The user id (JWT `sub`) of a token. */
+const userIdOf = (token) => JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub;
+
+/**
+ * Istanbul dates (yyyy-mm-dd) on which the student already has an approved appointment with the host. The demo
+ * accounts are shared by every scenario and run, and the daily limit (US-18) allows only one such appointment a day.
+ */
+async function busyDays(request, token, hostId) {
+  const mine = await ok(request, token, 'GET', '/appointments/my?status=APPROVED');
+  return new Set(mine.filter((a) => a.hostId === hostId).map((a) => isoDate(new Date(a.startsAt))));
+}
+
 // ---- scenario ------------------------------------------------------------------------------------
 test.use({ timezoneId: 'Europe/Istanbul' });
 
@@ -93,23 +105,41 @@ test('E2E-10-01 – All my bookings in one list', async ({ page, request }) => {
   const trainingStartMin = nowIst.getUTCHours() * 60 + nowIst.getUTCMinutes() + (nowIst.getUTCSeconds() < 40 ? 1 : 2);
   test.skip(trainingStartMin + 40 >= 24 * 60, 'Training hours cannot cross midnight; run again after 00:00.');
 
-  const nextWeek = new Date(mondayOf(now).getTime() + 7 * DAY_MS); // the week the student selects
-  const wednesday = new Date(nextWeek.getTime() + 2 * DAY_MS);
-  const friday10 = new Date(nextWeek.getTime() + 4 * DAY_MS + 10 * 60 * 60 * 1000);
-
   const [student, student2, instructor, assistant] = await Promise.all(
     [EMAIL.student, EMAIL.student2, EMAIL.instructor, EMAIL.assistant].map((e) => login(request, e)),
   );
+  const instructorBusy = new Set([
+    ...(await busyDays(request, student, userIdOf(instructor))),
+    ...(await busyDays(request, student2, userIdOf(instructor))),
+  ]);
+  const assistantBusy = await busyDays(request, student, userIdOf(assistant));
+  expect(assistantBusy.has(isoDate(now)), 'Student already has an appointment with Assistant today (daily limit)').toBeFalsy();
+
+  // The week the student selects: the first of the next three weeks in which today's weekday is free with Assistant
+  // (for the second training slot) and some day is free with Instructor for both students.
+  const thisMonday = mondayOf(now);
+  let weeksAhead;
+  let officeDay;
+  for (let k = 1; k <= 3 && !officeDay; k++) {
+    if (assistantBusy.has(isoDate(new Date(now.getTime() + 7 * k * DAY_MS)))) continue;
+    const monday = new Date(thisMonday.getTime() + 7 * k * DAY_MS);
+    officeDay = [0, 1, 2, 3, 4, 5, 6].map((d) => new Date(monday.getTime() + d * DAY_MS)).find((d) => !instructorBusy.has(isoDate(d)));
+    weeksAhead = k;
+  }
+  expect(officeDay, 'a free week in the next three weeks').toBeTruthy();
+  const selectedWeek = new Date(thisMonday.getTime() + 7 * weeksAhead * DAY_MS);
+  const friday10 = new Date(selectedWeek.getTime() + 4 * DAY_MS + 10 * 60 * 60 * 1000);
 
   // B2: a device of a new category.
   const device = await ok(request, assistant, 'POST', '/resources', {
     name: `E2E Oscilloscope ${run}`, type: 'DEVICE', category, location: lab,
   });
 
-  // B3: Instructor's office hours on Wednesday; Student books one slot of next week, Student 2 another one.
-  const officeHours = await weeklyHours(request, instructor, { type: 'OFFICE_HOUR', dayOfWeek: 'WEDNESDAY', location: room }, 8 * 60, 12);
+  // B3: Instructor's office hours on that day; Student books one slot, Student 2 the next one.
+  const officeHours = await weeklyHours(request, instructor,
+    { type: 'OFFICE_HOUR', dayOfWeek: WEEKDAYS[ist(officeDay).getUTCDay()], location: room }, 7 * 60, 13);
   const [h, m] = officeHours.startTime.split(':').map(Number);
-  const officeStart = new Date(wednesday.getTime() + (h * 60 + m) * 60_000);
+  const officeStart = new Date(officeDay.getTime() + (h * 60 + m) * 60_000);
   const officeSlot = await slotAt(request, student, officeHours.id, officeStart);
   const officeAppointment = await book(request, student, officeSlot.id);
   const otherSlot = await slotAt(request, student2, officeHours.id, new Date(officeStart.getTime() + 20 * 60_000));
@@ -122,21 +152,21 @@ test('E2E-10-01 – All my bookings in one list', async ({ page, request }) => {
   const todayStart = new Date(mondayOf(now).getTime() + ((nowIst.getUTCDay() + 6) % 7) * DAY_MS + trainingStartMin * 60_000);
   const todayTraining = await book(request, student, (await slotAt(request, student, training.id, todayStart)).id);
   const nextWeekTraining = await book(request, student,
-    (await slotAt(request, student, training.id, new Date(todayStart.getTime() + 7 * DAY_MS))).id);
+    (await slotAt(request, student, training.id, new Date(todayStart.getTime() + 7 * weeksAhead * DAY_MS))).id);
 
   await ok(request, instructor, 'POST', '/lab-approvals', {
-    appointmentId: officeAppointment.id, deviceCategory: category, expiresOn: isoDate(new Date(nextWeek.getTime() + 30 * DAY_MS)),
+    appointmentId: officeAppointment.id, deviceCategory: category, expiresOn: isoDate(new Date(selectedWeek.getTime() + 30 * DAY_MS)),
   });
   await page.waitForTimeout(Math.max(0, todayStart.getTime() - Date.now()) + 2_000);
   await ok(request, assistant, 'POST', '/training-authorizations', { appointmentId: todayTraining.id });
 
-  // B7 (without the approval): a lab reservation on Friday of next week, still PENDING.
+  // B7 (without the approval): a lab reservation on Friday of the selected week, still PENDING.
   const reservation = await ok(request, student, 'POST', '/reservations', {
     resourceId: device.id, startsAt: friday10.toISOString(),
     endsAt: new Date(friday10.getTime() + 60 * 60_000).toISOString(), purpose: 'E2E test',
   });
 
-  // ---- When: as Student, open the calendar from the menu and select next week ----
+  // ---- When: as Student, open the calendar from the menu and select that week ----
   await page.goto(`${WEB}/login`);
   await page.getByLabel('School e-mail').fill(EMAIL.student);
   await page.getByLabel('Password').fill(PASSWORD);
@@ -144,11 +174,11 @@ test('E2E-10-01 – All my bookings in one list', async ({ page, request }) => {
   await page.getByRole('menuitem', { name: 'My calendar' }).click();
   await expect(page.getByRole('heading', { name: 'My calendar' })).toBeVisible();
 
-  const nextWeekLoaded = page.waitForResponse(
-    (r) => r.url().includes('/me/calendar') && r.url().includes(encodeURIComponent(nextWeek.toISOString())),
+  const weekLoaded = page.waitForResponse(
+    (r) => r.url().includes('/me/calendar') && r.url().includes(encodeURIComponent(selectedWeek.toISOString())),
   );
-  await page.getByRole('button', { name: 'Next week' }).click();
-  await nextWeekLoaded;
+  for (let k = 0; k < weeksAhead; k++) await page.getByRole('button', { name: 'Next week' }).click();
+  await weekLoaded;
 
   // ---- Then: my three bookings of this run, in time order, with type label and status ----
   const expected = [
