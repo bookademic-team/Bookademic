@@ -14,7 +14,7 @@ namespace Bookademic.Identity.Services;
 /// <list type="bullet">
 /// <item>The range is whole Europe/Istanbul days: [from 00:00, to + 1 day 00:00). A reservation counts in the range it starts in.</item>
 /// <item><c>reservationCount</c>: lab reservations that were used or are going to be used (APPROVED, CHECKED_IN, COMPLETED);
-/// a no-show stays APPROVED, so it counts as used time (ADR-0005). <c>cancellationCount</c>: CANCELLED.</item>
+/// a no-show becomes NO_SHOW (ADR-0008) and does not count as used time. <c>cancellationCount</c>: CANCELLED.</item>
 /// <item><c>utilisationRate</c>: minutes of those reservations inside the opening hours ÷ opening minutes of the range,
 /// at most 1. Opening hours: Monday–Friday <see cref="OpensAt"/>–<see cref="ClosesAt"/> Istanbul time (assumption).</item>
 /// <item>Per schedule: <c>slotCount</c> = slots in the range; <c>bookedCount</c> = appointments APPROVED or COMPLETED;
