@@ -25,6 +25,11 @@ public interface IBookingEngine
     /// <summary>APPROVED/CHECKED_IN → COMPLETED. (US-14 training, ADR-0003 auto-completion)</summary>
     Task<ReservationSnapshot> CompleteAsync(Guid reservationId, Guid changedBy, Cause cause, string? reason, CancellationToken ct = default);
 
+    /// <summary>APPROVED → NO_SHOW for a LAB reservation that has started and was never checked in (ADR-0008).
+    /// Called by the US-15 background job after the end time; 409 INVALID_STATE_TRANSITION for an appointment,
+    /// before the start or from any other status. No notification is sent (ADR-0003 table).</summary>
+    Task<ReservationSnapshot> MarkNoShowAsync(Guid reservationId, Guid changedBy, string? reason, CancellationToken ct = default);
+
     /// <summary>Null when the reservation does not exist.</summary>
     Task<ReservationSnapshot?> GetAsync(Guid reservationId, CancellationToken ct = default);
 

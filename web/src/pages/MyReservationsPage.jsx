@@ -16,6 +16,7 @@ const STATUS_COLORS = {
   CANCELLED: 'default',
   CHECKED_IN: 'cyan',
   COMPLETED: 'blue',
+  NO_SHOW: 'volcano', // ADR-0008: approved lab reservation that was never picked up
 };
 
 // Same rule as the API: only PENDING or APPROVED, and only before the start time.

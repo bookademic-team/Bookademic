@@ -229,7 +229,7 @@ Values are exactly the OpenAPI enums (upper case).
 | Enum | Values |
 |---|---|
 | `Role` | STUDENT, INSTRUCTOR, RESEARCH_ASSISTANT, SECRETARY, ADMIN |
-| `ReservationStatus` | PENDING, APPROVED, REJECTED, CANCELLED, CHECKED_IN, COMPLETED |
+| `ReservationStatus` | PENDING, APPROVED, REJECTED, CANCELLED, CHECKED_IN, COMPLETED, NO_SHOW |
 | `ReservationKind` | LAB, APPOINTMENT |
 | `ResourceType` | DEVICE, ROOM |
 | `ResourceStatus` | AVAILABLE, MAINTENANCE |
@@ -274,15 +274,17 @@ stateDiagram-v2
     APPROVED --> COMPLETED : POST /training-authorizations<br/>(TRAINING appointment)
     APPROVED --> COMPLETED : system job after endsAt<br/>(OFFICE_HOUR / SUPPORT, ADR-0003)
     APPROVED --> CANCELLED : cancel, day cancellation,<br/>redirect or maintenance
+    APPROVED --> NO_SHOW : system job after endsAt<br/>(LAB, never checked in, ADR-0008)
 
     CHECKED_IN --> COMPLETED : POST /reservations/{id}/return
 
     REJECTED --> [*]
     CANCELLED --> [*]
     COMPLETED --> [*]
+    NO_SHOW --> [*]
 ```
 
-The six states are exactly the `ReservationStatus` enum. **Active** states are `PENDING`, `APPROVED` and `CHECKED_IN`: only reservations in these states take part in the overlap check, so a cancelled or rejected interval can be booked again immediately.
+The seven states are exactly the `ReservationStatus` enum. **Active** states are `PENDING`, `APPROVED` and `CHECKED_IN`: only reservations in these states take part in the overlap check, so a cancelled, rejected or no-show interval can be booked again immediately.
 
 ### 3.1 Transitions
 
@@ -300,6 +302,7 @@ The six states are exactly the `ReservationStatus` enum. **Active** states are `
 | APPROVED | COMPLETED | `POST /training-authorizations` | Research Assistant | Appointment is a `TRAINING` appointment | 400 `NOT_A_TRAINING_APPOINTMENT`, 409 `TRAINING_ALREADY_GRANTED` |
 | APPROVED | COMPLETED | – (background job every 5 min, ADR-0003) | System job; recorded with `changedBy` = host | `OFFICE_HOUR` or `SUPPORT` appointment whose `endsAt` has passed | – (no request, no notification) |
 | CHECKED_IN | COMPLETED | `POST /reservations/{id}/return` | Research Assistant | – | 409 `INVALID_STATE_TRANSITION` |
+| APPROVED | NO_SHOW | – (US-15 background job every 5 min, ADR-0008) | System job; recorded with `changedBy` = research assistant who approved it | `LAB` reservation, never checked in, `endsAt` + 15 min has passed | – (no request, no notification); the engine refuses an appointment or a reservation that has not started with 409 `INVALID_STATE_TRANSITION` |
 
 Every transition writes a `StatusChange` row (who, when, from, to, reason) and publishes an event that M1 Identity turns into a notification where the use case table above lists one.
 

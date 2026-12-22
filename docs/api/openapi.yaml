@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Bookademic API
-  version: 0.2.3
+  version: 0.2.4
   summary: Shared booking core for office hours and laboratory resources.
   description: |
     API-first contract for Bookademic (SENG 321; created in Sprint 1, updated in Sprint 2).
@@ -19,8 +19,9 @@ info:
     - An appointment id is the id of its underlying M2 reservation.
 
     **Reservation states.**
-    `PENDING -> APPROVED | REJECTED | CANCELLED`, `APPROVED -> CHECKED_IN | CANCELLED | COMPLETED`,
+    `PENDING -> APPROVED | REJECTED | CANCELLED`, `APPROVED -> CHECKED_IN | CANCELLED | COMPLETED | NO_SHOW`,
     `CHECKED_IN -> COMPLETED`. Appointments start as `APPROVED` (auto-approved when the slot is free).
+    `NO_SHOW` (v0.2.4, ADR-0008) is set by the system for a lab reservation that was never checked in.
   license:
     name: MIT
     identifier: MIT
@@ -1335,7 +1336,8 @@ components:
       enum: [LAB, APPOINTMENT]
     ReservationStatus:
       type: string
-      enum: [PENDING, APPROVED, REJECTED, CANCELLED, CHECKED_IN, COMPLETED]
+      description: NO_SHOW (ADR-0008) is set by the system for an approved lab reservation that was never checked in.
+      enum: [PENDING, APPROVED, REJECTED, CANCELLED, CHECKED_IN, COMPLETED, NO_SHOW]
     NewReservation:
       type: object
       required: [resourceId, startsAt, endsAt]

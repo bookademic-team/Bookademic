@@ -17,6 +17,7 @@ const STATUS_COLORS = {
   CANCELLED: 'default',
   CHECKED_IN: 'cyan',
   COMPLETED: 'blue',
+  NO_SHOW: 'volcano', // ADR-0008: approved lab reservation that was never picked up
 };
 const shortId = (id) => id.slice(0, 8);
 const when = (r) => `${dayjs(r.startsAt).format('DD.MM.YYYY HH:mm')}–${dayjs(r.endsAt).format('HH:mm')}`;

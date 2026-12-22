@@ -42,6 +42,10 @@ internal sealed class StandInBookingEngine(BookingEngine real, BookingDbContext 
     public Task<ReservationSnapshot?> GetAsync(Guid reservationId, CancellationToken ct = default) =>
         real.GetAsync(reservationId, ct);
 
+    // ADR-0008
+    public Task<ReservationSnapshot> MarkNoShowAsync(Guid reservationId, Guid changedBy, string? reason, CancellationToken ct = default) =>
+        real.MarkNoShowAsync(reservationId, changedBy, reason, ct);
+
     public Task<bool> HasActiveReservationAsync(Guid resourceId, CancellationToken ct = default) =>
         real.HasActiveReservationAsync(resourceId, ct);
 
