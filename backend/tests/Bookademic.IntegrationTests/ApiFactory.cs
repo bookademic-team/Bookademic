@@ -40,6 +40,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:Default", ConnectionString);
         builder.UseSetting("Jwt:SigningKey", SigningKey);
+        // Always about two months ahead, so tests that need slots of the next weeks also pass near the real semester end.
+        builder.UseSetting("Semester:EndDate", DateTime.UtcNow.AddDays(60).ToString("yyyy-MM-dd"));
         builder.ConfigureTestServices(services =>
         {
             services.AddSingleton<ProbeEventRecorder>();

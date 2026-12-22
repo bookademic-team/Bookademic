@@ -5,23 +5,26 @@ namespace Bookademic.OfficeHours.Services;
 
 /// <summary>
 /// US-17 "the system generates the slots": cuts every matching weekday of the next <see cref="WeeksAhead"/> weeks
-/// into pieces of SlotMinutes. Times are Europe/Istanbul wall-clock times and are stored in UTC.
+/// into pieces of SlotMinutes, but never after the last day of the semester.
+/// Times are Europe/Istanbul wall-clock times and are stored in UTC.
 /// A remainder shorter than one slot is not used (14:00–15:50 with 30 minutes → 3 slots).
 /// Slots that have already started are skipped.
 /// </summary>
 public static class SlotGenerator
 {
-    /// <summary>How far ahead slots are generated (about one semester).</summary>
+    /// <summary>How far ahead slots are generated at most; the end of the semester usually comes first.</summary>
     public const int WeeksAhead = 16;
 
-    public static IReadOnlyList<Slot> Generate(OfficeHourSchedule schedule, DateTimeOffset now, int weeks = WeeksAhead)
+    /// <param name="lastDay">Last day (Europe/Istanbul) that may have slots, see <see cref="SemesterEnd"/>.</param>
+    public static IReadOnlyList<Slot> Generate(OfficeHourSchedule schedule, DateTimeOffset now, DateOnly lastDay,
+        int weeks = WeeksAhead)
     {
         var slots = new List<Slot>();
         var today = Istanbul.DateOf(now);
         var length = TimeSpan.FromMinutes(schedule.SlotMinutes);
         var target = schedule.DayOfWeek.ToDayOfWeek();
 
-        for (var date = today; date < today.AddDays(7 * weeks); date = date.AddDays(1))
+        for (var date = today; date < today.AddDays(7 * weeks) && date <= lastDay; date = date.AddDays(1))
         {
             if (date.DayOfWeek != target) continue;
 

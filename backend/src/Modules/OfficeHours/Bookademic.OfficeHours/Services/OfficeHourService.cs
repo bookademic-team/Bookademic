@@ -6,13 +6,15 @@ using Bookademic.OfficeHours.Persistence;
 using Bookademic.SharedKernel.Errors;
 using Bookademic.SharedKernel.Persistence;
 using Bookademic.SharedKernel.Security;
+using Bookademic.SharedKernel.Time;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 
 namespace Bookademic.OfficeHours.Services;
 
 /// <summary>US-17 (#21): define weekly office/support/training hours, generate their slots, list them.</summary>
 public sealed class OfficeHourService(OfficeHoursDbContext db, IBookingEngine booking, IUnitOfWork unitOfWork,
-    TimeProvider clock)
+    IConfiguration configuration, TimeProvider clock)
 {
     public async Task<OfficeHourScheduleDto> CreateAsync(Guid hostId, string? role, NewOfficeHourSchedule request,
         CancellationToken ct = default)
@@ -44,7 +46,9 @@ public sealed class OfficeHourService(OfficeHoursDbContext db, IBookingEngine bo
                 type == ScheduleType.TRAINING ? request.DeviceCategory!.Trim() : null);
 
             db.Schedules.Add(schedule);
-            db.Slots.AddRange(SlotGenerator.Generate(schedule, clock.GetUtcNow()));
+            var now = clock.GetUtcNow();
+            var lastDay = SemesterEnd.For(Istanbul.DateOf(now), configuration[SemesterEnd.ConfigurationKey]);
+            db.Slots.AddRange(SlotGenerator.Generate(schedule, now, lastDay));
             await db.SaveChangesAsync(token);   // schedule + slots in the same transaction
             return OfficeHourScheduleDto.From(schedule);
         }, ct);
