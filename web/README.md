@@ -19,6 +19,32 @@ React + Vite + Ant Design frontend.
 ## Docker
 From the repo root: `docker compose up --build`, then open http://localhost:5173
 
+## E2E tests
+Playwright tests of the [acceptance scenarios](../docs/test/e2e-scenarios.md), in `web/e2e/`. They run against the whole app:
+
+    docker compose up --build -d     # repo root
+    cd web
+    npm ci
+    npx playwright install chromium  # once
+    npm run e2e                      # all tests
+    npm run e2e -- us-10             # one file (the setup project runs first)
+    npx playwright show-report
+
+CI runs them on every pull request (job *E2E (Playwright)*); the HTML report is the artifact `playwright-report`.
+
+**Setup project.** `mvp-01-journey.setup.js` (E2E-MVP-01) runs before every spec and makes Student eligible (lab approval
+and training) for the run category in `process.env.E2E_RUN_CATEGORY`, which `playwright.config.js` sets. The training must
+have started before it can be recorded, so the setup takes about a minute on a new database. A second run on the same day
+waits until the training hours of the run before it are over, up to 20 minutes; `docker compose down -v` gives a new
+database.
+
+**Add a test**
+- One file per story: `web/e2e/us-<no>-<name>.spec.js`; the test title starts with the scenario ID, e.g. `E2E-16-01 – …`.
+- Prepare the *Given* data through the API (`support/api.js`), and do every *When* step in the browser (`support/ui.js`).
+- Create your own device with `category: process.env.E2E_RUN_CATEGORY`; Student can reserve it at once.
+- Do not add hours for the Assistant today: they can block the training slot of the next run. `freeTime()` finds a free
+  time on another day, and skips the days on which Student already has an appointment (one per host and day, US-18).
+
 ## Screens and owners
 | Path | Story | Owner | Roles |
 |---|---|---|---|
