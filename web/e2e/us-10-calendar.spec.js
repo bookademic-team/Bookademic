@@ -1,6 +1,8 @@
 // US-10 (#14) Weekly calendar – E2E scenario E2E-10-01 (docs/test/e2e-scenarios.md), Emir.
 // Runs against `docker compose up --build` (web :5173, API :8080) with the seeded demo users.
 // "Given" data is prepared through the API with unique names per run; every "When" step is done in the browser.
+// B6 (Student eligible for a device category) comes from the setup project: it sets E2E_RUN_CATEGORY to the run
+// category. Without it (running this file alone) the test prepares B6 itself with a training slot today.
 import { expect, test } from '@playwright/test';
 /* global process */
 
@@ -49,13 +51,13 @@ async function ok(request, token, method, path, data) {
 }
 
 /** Weekly hours; on 409 SCHEDULE_OVERLAP (hours left by an earlier run) the next free hour of the day is tried. */
-async function weeklyHours(request, token, hours, startMinutes, tries = 1) {
+async function weeklyHours(request, token, hours, startMinutes, tries = 1, minutes = 40) {
   for (let i = 0; i < tries; i++) {
     const start = startMinutes + i * 60;
     const { status, body } = await call(request, token, 'POST', '/office-hours', {
       ...hours,
       startTime: hhmm(start),
-      endTime: hhmm(start + 40),
+      endTime: hhmm(start + minutes),
       slotMinutes: 20,
     });
     if (status === 201) return body;
@@ -88,77 +90,105 @@ async function busyDays(request, token, hostId) {
   return new Set(mine.filter((a) => a.hostId === hostId).map((a) => isoDate(new Date(a.startsAt))));
 }
 
+/** A free 20-minute slot on the given Istanbul day: weekly hours on its weekday, trying the next 20 minutes on 409 SCHEDULE_OVERLAP. */
+async function slotOn(request, token, hours, day) {
+  const schedule = await weeklyHours(request, token, { ...hours, dayOfWeek: WEEKDAYS[ist(day).getUTCDay()] }, 7 * 60, 13);
+  const [h, m] = schedule.startTime.split(':').map(Number);
+  return { schedule, slot: await slotAt(request, token, schedule.id, new Date(day.getTime() + (h * 60 + m) * 60_000)) };
+}
+
+/**
+ * Fallback B4 + B6 when no setup project ran (E2E_RUN_CATEGORY not set): makes Student eligible for `category`.
+ * Training hours today start at the next full minute, or at the end of the Assistant's last hours today if that is
+ * later (same rule as the setup project), so this never overlaps hours of an earlier run.
+ */
+async function makeEligible(request, page, { student, instructor, assistant, category, location, officeAppointment, expiresOn }) {
+  const now = new Date();
+  const nowIst = ist(now);
+  const today = WEEKDAYS[nowIst.getUTCDay()];
+  expect((await busyDays(request, student, userIdOf(assistant))).has(isoDate(now)),
+    'Student already has an appointment with Assistant today (daily limit): run with the setup project').toBeFalsy();
+
+  const hours = await ok(request, assistant, 'GET', `/office-hours?hostId=${userIdOf(assistant)}`);
+  const toMin = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+  const lastEnd = Math.max(0, ...hours.filter((x) => x.active && x.dayOfWeek === today).map((x) => toMin(x.endTime)));
+  const start = Math.max(nowIst.getUTCHours() * 60 + nowIst.getUTCMinutes() + (nowIst.getUTCSeconds() < 40 ? 1 : 2), lastEnd);
+  test.skip(start + 20 > 24 * 60, 'Training hours cannot cross midnight; run again after 00:00.');
+  test.skip(start * 60_000 - (nowIst.getUTCHours() * 60 + nowIst.getUTCMinutes()) * 60_000 > 5 * 60_000,
+    "The Assistant has hours later today, so the fallback would wait too long: run with the setup project (E2E_RUN_CATEGORY).");
+
+  const training = await weeklyHours(request, assistant,
+    { type: 'TRAINING', dayOfWeek: today, location, deviceCategory: category }, start, 1, 20);
+  const startsAt = new Date(mondayOf(now).getTime() + ((nowIst.getUTCDay() + 6) % 7) * DAY_MS + start * 60_000);
+  const appointment = await book(request, student, (await slotAt(request, student, training.id, startsAt)).id);
+  await ok(request, instructor, 'POST', '/lab-approvals', { appointmentId: officeAppointment.id, deviceCategory: category, expiresOn });
+  await page.waitForTimeout(Math.max(0, startsAt.getTime() - Date.now()) + 2_000);
+  await ok(request, assistant, 'POST', '/training-authorizations', { appointmentId: appointment.id });
+}
+
 // ---- scenario ------------------------------------------------------------------------------------
 test.use({ timezoneId: 'Europe/Istanbul' });
 
 test('E2E-10-01 – All my bookings in one list', async ({ page, request }) => {
-  test.setTimeout(240_000); // the training must have started before it can be recorded (US-14)
+  test.setTimeout(240_000); // without the setup project the fallback waits until its training has started (US-14)
 
   const run = Date.now().toString(36).toUpperCase();
-  const category = `E2E-Scope-${run}`;
+  // The run category of the setup project (B6: Student has approval and training for it), else our own.
+  const runCategory = process.env.E2E_RUN_CATEGORY;
+  const category = runCategory ?? `E2E-Scope-${run}`;
   const room = `Room E2E-${run}`;
   const lab = `Lab E2E-${run}`;
-
-  const now = new Date();
-  // Training today at the next full minute (+1 when the minute is almost over), so it can be booked and then recorded.
-  const nowIst = ist(now);
-  const trainingStartMin = nowIst.getUTCHours() * 60 + nowIst.getUTCMinutes() + (nowIst.getUTCSeconds() < 40 ? 1 : 2);
-  test.skip(trainingStartMin + 40 >= 24 * 60, 'Training hours cannot cross midnight; run again after 00:00.');
 
   const [student, student2, instructor, assistant] = await Promise.all(
     [EMAIL.student, EMAIL.student2, EMAIL.instructor, EMAIL.assistant].map((e) => login(request, e)),
   );
+  // One approved appointment per student, host and day (US-18): skip the days the shared demo accounts already use.
   const instructorBusy = new Set([
     ...(await busyDays(request, student, userIdOf(instructor))),
     ...(await busyDays(request, student2, userIdOf(instructor))),
   ]);
   const assistantBusy = await busyDays(request, student, userIdOf(assistant));
-  expect(assistantBusy.has(isoDate(now)), 'Student already has an appointment with Assistant today (daily limit)').toBeFalsy();
 
-  // The week the student selects: the first of the next three weeks in which today's weekday is free with Assistant
-  // (for the second training slot) and some day is free with Instructor for both students.
+  // The week the student selects: the first of the next three weeks with a day that is free with Instructor for both
+  // students and a day that is free with Assistant for Student. Never today, so the setup project's hours are not touched.
+  const now = new Date();
   const thisMonday = mondayOf(now);
   let weeksAhead;
   let officeDay;
-  for (let k = 1; k <= 3 && !officeDay; k++) {
-    if (assistantBusy.has(isoDate(new Date(now.getTime() + 7 * k * DAY_MS)))) continue;
-    const monday = new Date(thisMonday.getTime() + 7 * k * DAY_MS);
-    officeDay = [0, 1, 2, 3, 4, 5, 6].map((d) => new Date(monday.getTime() + d * DAY_MS)).find((d) => !instructorBusy.has(isoDate(d)));
+  let trainingDay;
+  for (let k = 1; k <= 3 && !(officeDay && trainingDay); k++) {
+    const days = [0, 1, 2, 3, 4, 5, 6].map((d) => new Date(thisMonday.getTime() + (7 * k + d) * DAY_MS));
+    officeDay = days.find((d) => !instructorBusy.has(isoDate(d)));
+    // Another day than the office hour if possible, so the expected order does not depend on ids.
+    const freeForTraining = days.filter((d) => !assistantBusy.has(isoDate(d)));
+    trainingDay = freeForTraining.find((d) => isoDate(d) !== isoDate(officeDay ?? d)) ?? freeForTraining[0];
     weeksAhead = k;
   }
-  expect(officeDay, 'a free week in the next three weeks').toBeTruthy();
+  expect(officeDay && trainingDay, 'a free week in the next three weeks').toBeTruthy();
   const selectedWeek = new Date(thisMonday.getTime() + 7 * weeksAhead * DAY_MS);
   const friday10 = new Date(selectedWeek.getTime() + 4 * DAY_MS + 10 * 60 * 60 * 1000);
 
-  // B2: a device of a new category.
+  // B2: our own device in the category.
   const device = await ok(request, assistant, 'POST', '/resources', {
     name: `E2E Oscilloscope ${run}`, type: 'DEVICE', category, location: lab,
   });
 
-  // B3: Instructor's office hours on that day; Student books one slot, Student 2 the next one.
-  const officeHours = await weeklyHours(request, instructor,
-    { type: 'OFFICE_HOUR', dayOfWeek: WEEKDAYS[ist(officeDay).getUTCDay()], location: room }, 7 * 60, 13);
-  const [h, m] = officeHours.startTime.split(':').map(Number);
-  const officeStart = new Date(officeDay.getTime() + (h * 60 + m) * 60_000);
-  const officeSlot = await slotAt(request, student, officeHours.id, officeStart);
-  const officeAppointment = await book(request, student, officeSlot.id);
-  const otherSlot = await slotAt(request, student2, officeHours.id, new Date(officeStart.getTime() + 20 * 60_000));
+  // B3: Instructor's office hours on the office day; Student books one slot, Student 2 the next one.
+  const office = await slotOn(request, instructor, { type: 'OFFICE_HOUR', location: room }, officeDay);
+  const officeAppointment = await book(request, student, office.slot.id);
+  const otherSlot = await slotAt(request, student2, office.schedule.id, new Date(new Date(office.slot.startsAt).getTime() + 20 * 60_000));
   await book(request, student2, otherSlot.id);
 
-  // B4 + B6: training hours today at the next minute; Student books today's slot and next week's slot.
-  const training = await weeklyHours(request, assistant, {
-    type: 'TRAINING', dayOfWeek: WEEKDAYS[nowIst.getUTCDay()], location: lab, deviceCategory: category,
-  }, trainingStartMin);
-  const todayStart = new Date(mondayOf(now).getTime() + ((nowIst.getUTCDay() + 6) % 7) * DAY_MS + trainingStartMin * 60_000);
-  const todayTraining = await book(request, student, (await slotAt(request, student, training.id, todayStart)).id);
-  const nextWeekTraining = await book(request, student,
-    (await slotAt(request, student, training.id, new Date(todayStart.getTime() + 7 * weeksAhead * DAY_MS))).id);
+  // B6: from the setup project, or the fallback.
+  if (!runCategory)
+    await makeEligible(request, page, {
+      student, instructor, assistant, category, location: lab, officeAppointment,
+      expiresOn: isoDate(new Date(selectedWeek.getTime() + 30 * DAY_MS)),
+    });
 
-  await ok(request, instructor, 'POST', '/lab-approvals', {
-    appointmentId: officeAppointment.id, deviceCategory: category, expiresOn: isoDate(new Date(selectedWeek.getTime() + 30 * DAY_MS)),
-  });
-  await page.waitForTimeout(Math.max(0, todayStart.getTime() - Date.now()) + 2_000);
-  await ok(request, assistant, 'POST', '/training-authorizations', { appointmentId: todayTraining.id });
+  // The training of the calendar: our own training hours on the training day of the selected week.
+  const training = await slotOn(request, assistant, { type: 'TRAINING', location: lab, deviceCategory: category }, trainingDay);
+  const trainingAppointment = await book(request, student, training.slot.id);
 
   // B7 (without the approval): a lab reservation on Friday of the selected week, still PENDING.
   const reservation = await ok(request, student, 'POST', '/reservations', {
@@ -182,10 +212,10 @@ test('E2E-10-01 – All my bookings in one list', async ({ page, request }) => {
 
   // ---- Then: my three bookings of this run, in time order, with type label and status ----
   const expected = [
-    { at: officeStart, type: 'Appointment', title: `Office hour – ${room}`, status: 'APPROVED' },
-    { at: new Date(nextWeekTraining.startsAt), type: 'Training', title: `${category} training – ${lab}`, status: 'APPROVED' },
-    { at: friday10, type: 'Lab reservation', title: `E2E Oscilloscope ${run} – ${lab}`, status: reservation.status },
-  ].sort((a, b) => a.at - b.at);
+    { id: officeAppointment.id, at: new Date(office.slot.startsAt), type: 'Appointment', title: `Office hour – ${room}`, status: 'APPROVED' },
+    { id: trainingAppointment.id, at: new Date(trainingAppointment.startsAt), type: 'Training', title: `${category} training – ${lab}`, status: 'APPROVED' },
+    { id: reservation.id, at: friday10, type: 'Lab reservation', title: `E2E Oscilloscope ${run} – ${lab}`, status: reservation.status },
+  ].sort((a, b) => a.at - b.at || a.id.localeCompare(b.id)); // the API orders by start, then by id
 
   // Student 2's appointment has the same title, so exactly three rows of this run also proves it is not shown.
   const rows = page.locator('.ant-table-tbody tr').filter({ hasText: run });
