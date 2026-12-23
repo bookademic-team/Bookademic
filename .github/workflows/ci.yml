@@ -4,6 +4,7 @@
 # The unit-only number is shown separately in the run summary (informational, not a gate).
 # Coverage excludes Bookademic.Api and *.Contracts (see .github/coverlet.runsettings).
 # Web: npm ci + lint + build.
+# E2E (#139): Playwright in web/e2e against `docker compose up --build`; the HTML report is kept as an artifact.
 name: CI
 
 on:
@@ -162,3 +163,46 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  e2e:
+    name: E2E (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Start the app (db, api, web, mailpit)
+        run: docker compose up --build --detach
+
+      - name: Install Playwright
+        working-directory: web
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Wait for the API and the web app
+        run: |
+          curl --silent --show-error --fail --output /dev/null --retry 60 --retry-delay 2 --retry-all-errors http://localhost:8080/health
+          curl --silent --show-error --fail --output /dev/null --retry 60 --retry-delay 2 --retry-all-errors http://localhost:5173
+
+      - name: E2E tests
+        working-directory: web
+        run: npm run e2e
+
+      - name: Container logs
+        if: failure()
+        run: docker compose logs --no-color --tail 300
+
+      - name: Upload the HTML report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: web/playwright-report/
+          retention-days: 90
