@@ -55,7 +55,7 @@ database.
 | /calendar | US-10 | Emir | STUDENT |
 | /lab | US-12 | Sıla | STUDENT |
 | /lab/reserve | US-06 | Mürsel | STUDENT |
-| /lab/requests | US-08 | Mürsel | RESEARCH_ASSISTANT, ADMIN |
+| /lab/requests | US-08, US-15 (handover) | Mürsel, Mirac | RESEARCH_ASSISTANT, ADMIN |
 | /lab-approvals | US-13 | Melih | INSTRUCTOR |
 | /trainings | US-14 | Melih | RESEARCH_ASSISTANT |
 | /resources/manage | US-11 | Melih | RESEARCH_ASSISTANT, ADMIN |

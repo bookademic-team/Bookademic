@@ -20,6 +20,8 @@ public static class BookingModule
         services.AddScoped<ReservationQueryService>();   // US-08 Mürsel
         services.AddScoped<CalendarService>();   // US-10 Emir
         services.AddScoped<IReservationStatistics, ReservationStatistics>();   // US-05 Sıla (usage report of M1)
+        services.AddScoped<NoShowService>();   // US-15 Mirac (ADR-0008)
+        services.AddHostedService<NoShowJob>();   // US-15 Mirac: runs NoShowService every 5 minutes
         // Register your services here, e.g. services.AddScoped<ResourceService>();
         return services;
     }

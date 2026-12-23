@@ -103,6 +103,7 @@ erDiagram
         varchar code_hash
         timestamptz expires_at
         timestamptz used_at
+        smallint failed_attempts
     }
     office_hour_schedules {
         uuid id PK
@@ -276,6 +277,7 @@ Plus the **`EXCLUDE` constraint** in section 3.
 | code_hash | varchar(100) | no | hash of the 6-digit code; the code itself is never stored |
 | expires_at | timestamptz | no | |
 | used_at | timestamptz | yes | set at check-in; a used code cannot be reused |
+| failed_attempts | smallint | no | default 0; CHECK between 0 and 5; after 5 wrong attempts the code is refused and a new one must be issued (NFR-SEC-06) |
 
 ### 2.4 Schema `office_hours` (M4 Office Hours)
 

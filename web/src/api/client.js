@@ -17,6 +17,7 @@ export const ERROR_MESSAGES = {
     'You can book only one appointment per day with the same staff member (instructor or research assistant).',
   CANCELLATION_WINDOW_PASSED: 'A record that has already started cannot be cancelled.',
   INVALID_STATE_TRANSITION: "This record's status does not allow this action. Please refresh the page.",
+  INVALID_HANDOVER_CODE: 'The check-out code is invalid or has expired.',
   SCHEDULE_OVERLAP: 'This time range overlaps with one of your existing office hours.',
   NO_AVAILABLE_SLOT: 'There is no free slot left in the selected support hour.',
   DUPLICATE_SERIAL_NUMBER: 'A resource with this serial number already exists.',

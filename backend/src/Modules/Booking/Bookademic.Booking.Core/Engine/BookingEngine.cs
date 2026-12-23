@@ -14,6 +14,7 @@ namespace Bookademic.Booking.Core.Engine;
 ///   BookingEngine.cs        – Mürsel: create (US-06), approve/reject (US-08), complete, read methods
 ///   BookingEngine.Cancel.cs – Sıla:   cancel (US-09)
 ///   BookingEngine.Maintenance.cs – Melih: cancel the upcoming reservations of a resource (US-16)
+///   BookingEngine.CheckIn.cs – Mirac: hand a device over (US-15)
 /// </summary>
 internal sealed partial class BookingEngine(
     BookingDbContext db,
