@@ -55,6 +55,14 @@ public class NotificationMessagesTests
     }
 
     [Fact]
+    public void Expired_request_text()
+    {
+        NotificationMessages.ForStatusChange(NotificationType.RESERVATION_CANCELLED, Recipient.Owner,
+                Change(ReservationStatus.CANCELLED, cause: Cause.EXPIRED, reason: "Expired: not approved before the start time"), Snapshot())
+            .ShouldBe("Your lab reservation request for 14 Dec 2026, 10:00–11:00 was not approved before its start time and was closed.");
+    }
+
+    [Fact]
     public void Event_specific_texts()
     {
         NotificationMessages.OfficeHourCancelled(new DateOnly(2026, 12, 14), "Faculty meeting ")

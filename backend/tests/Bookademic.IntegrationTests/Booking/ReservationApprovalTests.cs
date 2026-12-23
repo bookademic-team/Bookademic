@@ -306,4 +306,40 @@ public class ReservationApprovalTests(ApiFactory api)
             engine.CompleteAsync(pending, assistantId, Cause.AUTO_COMPLETED, null));
         ex.Code.ShouldBe("INVALID_STATE_TRANSITION");
     }
+
+    // ---- requests whose start time has passed (US-08 findings) ------------------------------------
+
+    [Fact]
+    public async Task Approving_a_request_whose_start_time_has_passed_is_409()
+    {
+        var id = await InsertAsync(start: DateTimeOffset.UtcNow.AddHours(-2));
+
+        var response = await api.CreateClientAs(Roles.ResearchAssistant).PostAsync($"{Url}/{id}/approve", null);
+
+        await ShouldBeProblem(response, HttpStatusCode.Conflict, "INVALID_STATE_TRANSITION");
+    }
+
+    [Fact]
+    public async Task Expiry_closes_started_PENDING_requests_in_PostgreSQL_and_keeps_future_ones()
+    {
+        var ownerId = Guid.NewGuid();
+        var started = await InsertAsync(ownerId, start: DateTimeOffset.UtcNow.AddHours(-1));
+        var future = await InsertAsync(ownerId);
+
+        await using (var scope = api.CreateScope())
+        {
+            // The job is disabled in the tests (ApiFactory); call the same method it runs.
+            var engine = scope.ServiceProvider.GetRequiredService<Bookademic.Booking.Core.Engine.BookingEngine>();
+            (await engine.ExpireStartedRequestsAsync()).ShouldBeGreaterThanOrEqualTo(1);
+        }
+
+        var history = await JsonOf(await api.CreateClientAs(Roles.Student, ownerId).GetAsync($"{Url}/{started}/history"));
+        var last = history.EnumerateArray().Last();
+        last.GetProperty("to").GetString().ShouldBe("CANCELLED");
+        last.GetProperty("changedBy").GetGuid().ShouldBe(ownerId);
+        last.GetProperty("reason").GetString().ShouldBe("Expired: not approved before the start time");
+
+        var futureHistory = await JsonOf(await api.CreateClientAs(Roles.Student, ownerId).GetAsync($"{Url}/{future}/history"));
+        futureHistory.EnumerateArray().Last().GetProperty("to").GetString().ShouldBe("PENDING");
+    }
 }

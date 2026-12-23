@@ -13,7 +13,7 @@ public interface IBookingEngine
     /// 400 INVALID_INTERVAL, 403 LAB_APPROVAL_REQUIRED / TRAINING_REQUIRED, 409 RESOURCE_IN_MAINTENANCE / SLOT_UNAVAILABLE. (US-06, US-18)</summary>
     Task<ReservationSnapshot> CreateAsync(CreateReservation command, CancellationToken ct = default);
 
-    /// <summary>PENDING → APPROVED, otherwise 409 INVALID_STATE_TRANSITION. (US-08)</summary>
+    /// <summary>PENDING → APPROVED before the start time, otherwise 409 INVALID_STATE_TRANSITION. (US-08)</summary>
     Task<ReservationSnapshot> ApproveAsync(Guid reservationId, Guid changedBy, CancellationToken ct = default);
 
     /// <summary>PENDING → REJECTED with a reason of 5–500 characters. (US-08)</summary>

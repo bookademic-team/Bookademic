@@ -268,7 +268,7 @@ stateDiagram-v2
 
     PENDING --> APPROVED : POST /reservations/{id}/approve
     PENDING --> REJECTED : POST /reservations/{id}/reject<br/>(reason required)
-    PENDING --> CANCELLED : POST /reservations/{id}/cancel<br/>or maintenance
+    PENDING --> CANCELLED : POST /reservations/{id}/cancel,<br/>maintenance or expiry job (not answered before start)
 
     APPROVED --> CHECKED_IN : POST /reservations/{id}/check-in<br/>(valid handover code)
     APPROVED --> COMPLETED : POST /training-authorizations<br/>(TRAINING appointment)
@@ -292,8 +292,9 @@ The seven states are exactly the `ReservationStatus` enum. **Active** states are
 |---|---|---|---|---|---|
 | – | PENDING | `POST /reservations` | Student | Valid interval; resource available; active lab approval and training for the category; no overlap | 400 `INVALID_INTERVAL`, 403 `LAB_APPROVAL_REQUIRED` / `TRAINING_REQUIRED`, 409 `RESOURCE_IN_MAINTENANCE` / `SLOT_UNAVAILABLE` |
 | – | APPROVED | `POST /appointments` | Student | Slot exists, free and not started; topic 10–500 characters; one appointment per staff member per day | 400 `VALIDATION_ERROR`, 400 `INVALID_INTERVAL` (slot already started), 404 `NOT_FOUND`, 409 `SLOT_UNAVAILABLE` / `DAILY_APPOINTMENT_LIMIT` |
-| PENDING | APPROVED | `POST /reservations/{id}/approve` | Research Assistant, Admin | – | 409 `INVALID_STATE_TRANSITION` |
+| PENDING | APPROVED | `POST /reservations/{id}/approve` | Research Assistant, Admin | Before `startsAt` | 409 `INVALID_STATE_TRANSITION` (also when the start time has passed) |
 | PENDING | REJECTED | `POST /reservations/{id}/reject` | Research Assistant, Admin | Reason at least 5 characters | 400, 409 `INVALID_STATE_TRANSITION` |
+| PENDING | CANCELLED | – (`PendingExpiryJob` every 5 min, US-08) | System job; recorded with `changedBy` = owner, cause `EXPIRED` | Request whose `startsAt` has passed without an answer | – (no request); the owner gets a `RESERVATION_CANCELLED` notification |
 | PENDING, APPROVED | CANCELLED | `POST /reservations/{id}/cancel` | Owner | Before `startsAt` | 409 `CANCELLATION_WINDOW_PASSED` |
 | APPROVED | CANCELLED | `POST /office-hours/{id}/cancellations` | Secretary, Admin, host | Appointment on the cancelled day | – |
 | APPROVED | CANCELLED | `POST /appointments/{id}/redirect` | Instructor | Free target support slot (a new appointment is created) | 409 `NO_AVAILABLE_SLOT` |
