@@ -13,6 +13,7 @@ namespace Bookademic.Booking.Core.Engine;
 /// M2 implementation of IBookingEngine. Split into partial files by owner to avoid merge conflicts:
 ///   BookingEngine.cs        – Mürsel: create (US-06), approve/reject (US-08), complete, read methods
 ///   BookingEngine.Cancel.cs – Sıla:   cancel (US-09)
+///   BookingEngine.Maintenance.cs – Melih: cancel the upcoming reservations of a resource (US-16)
 /// </summary>
 internal sealed partial class BookingEngine(
     BookingDbContext db,

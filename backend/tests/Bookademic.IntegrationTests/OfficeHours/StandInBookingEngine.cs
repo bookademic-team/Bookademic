@@ -39,6 +39,9 @@ internal sealed class StandInBookingEngine(BookingEngine real, BookingDbContext 
     public Task<ReservationSnapshot> CompleteAsync(Guid reservationId, Guid changedBy, Cause cause, string? reason, CancellationToken ct = default) =>
         real.CompleteAsync(reservationId, changedBy, cause, reason, ct);
 
+    public Task<int> CancelUpcomingAsync(Guid resourceId, Guid changedBy, Cause cause, string? reason, CancellationToken ct = default) =>
+        real.CancelUpcomingAsync(resourceId, changedBy, cause, reason, ct);
+
     public Task<ReservationSnapshot?> GetAsync(Guid reservationId, CancellationToken ct = default) =>
         real.GetAsync(reservationId, ct);
 

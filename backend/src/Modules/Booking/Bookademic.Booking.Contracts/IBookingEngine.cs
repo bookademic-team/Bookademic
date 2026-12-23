@@ -22,6 +22,13 @@ public interface IBookingEngine
     /// <summary>PENDING/APPROVED → CANCELLED before the start, otherwise 409 CANCELLATION_WINDOW_PASSED. (US-09, US-20 with DAY_CANCELLED)</summary>
     Task<ReservationSnapshot> CancelAsync(Guid reservationId, Guid changedBy, Cause cause, string? reason, CancellationToken ct = default);
 
+    /// <summary>
+    /// Every PENDING or APPROVED reservation of the resource that has not started yet → CANCELLED, each with its history
+    /// row and a ReservationStatusChanged event. Returns how many were cancelled. Reservations that have already started
+    /// are kept. Call it inside an IUnitOfWork so all of them are cancelled together or none. (US-16 maintenance)
+    /// </summary>
+    Task<int> CancelUpcomingAsync(Guid resourceId, Guid changedBy, Cause cause, string? reason, CancellationToken ct = default);
+
     /// <summary>APPROVED/CHECKED_IN → COMPLETED. (US-14 training, ADR-0003 auto-completion)</summary>
     Task<ReservationSnapshot> CompleteAsync(Guid reservationId, Guid changedBy, Cause cause, string? reason, CancellationToken ct = default);
 
