@@ -47,4 +47,6 @@ export async function choose(page, select, text) {
     await expect(option).toHaveCount(1, { timeout: 200 });
   }).toPass();
   await option.click();
+    // The closing list stays visible during its animation; the next choose() must not find two open lists.
+  await expect(list).toHaveCount(0);
 }
