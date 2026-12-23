@@ -1,7 +1,7 @@
 namespace Bookademic.SharedKernel.Errors;
 
 /// <summary>
-/// The <c>ErrorCode</c> enum of the OpenAPI contract (docs/api/openapi.yaml, v0.2.3).
+/// The <c>ErrorCode</c> enum of the OpenAPI contract (docs/api/openapi.yaml, v0.2.6).
 /// Every problem response carries one of these values in its <c>code</c> field.
 /// Add a value here only together with the same change in openapi.yaml.
 /// </summary>
@@ -27,6 +27,7 @@ public static class ErrorCodes
     public const string TrainingAlreadyGranted = "TRAINING_ALREADY_GRANTED";
     public const string InvalidHandoverCode = "INVALID_HANDOVER_CODE";
     public const string NoAvailableSlot = "NO_AVAILABLE_SLOT";
+    public const string TooManyRequests = "TOO_MANY_REQUESTS";
 
     /// <summary>Default code for a status code when the thrower did not give one.</summary>
     public static string? ForStatus(int? status) => status switch
@@ -35,6 +36,7 @@ public static class ErrorCodes
         401 => Unauthorized,
         403 => Forbidden,
         404 => NotFound,
+        429 => TooManyRequests,
         _ => null
     };
 }

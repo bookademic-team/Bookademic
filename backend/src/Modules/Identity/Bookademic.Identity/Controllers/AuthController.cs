@@ -1,8 +1,10 @@
 using Bookademic.Identity.Contracts;
 using Bookademic.Identity.Services;
 using Bookademic.SharedKernel;
+using Bookademic.SharedKernel.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Bookademic.Identity.Controllers;
 
@@ -24,9 +26,11 @@ public class AuthController(RegistrationService registration, LoginService login
         return Created($"/{ApiRoutes.Prefix}/users/{user.Id}", user);
     }
 
-    /// <summary>US-02: 200 + TokenResponse; 400 VALIDATION_ERROR; 401 UNAUTHORIZED (same body for unknown e-mail and wrong password).</summary>
+    /// <summary>US-02: 200 + TokenResponse; 400 VALIDATION_ERROR; 401 UNAUTHORIZED (same body for unknown e-mail and wrong password);
+    /// 429 TOO_MANY_REQUESTS after 5 attempts per minute from one IP (ADR-0006).</summary>
     [HttpPost("login")]
     [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.Login)]
     public async Task<ActionResult<TokenResponse>> Login(LoginRequest request, CancellationToken ct) =>
         Ok(await login.LoginAsync(request, ct));
 }

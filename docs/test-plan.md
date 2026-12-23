@@ -130,7 +130,7 @@ Every NFR in [nfr.md](sprint2/nfr.md) is verified by at least one test or check 
 | NFR-SEC-05 | Unknown e-mail and wrong password give identical 401 bodies | Integration | xUnit | 3 |
 | NFR-SEC-06 | Handover code cases in §3.1b | Unit / Integration | xUnit | 3 |
 | NFR-SEC-07 | SonarQube quality gate: 0 Blocker/Critical vulnerabilities, 0 unreviewed hotspots | Static | SonarQube | 3 |
-| NFR-SEC-08 | 6th login in 1 minute → 429 (after contract update) | Integration | xUnit | Final |
+| NFR-SEC-08 | 6th login in 1 minute → 429 (`LoginRateLimitTests`) | Integration | xUnit | Final |
 | NFR-REL-01 | 20 parallel `POST /reservations` for one interval → 1 × 201, 19 × 409; SQL check for overlapping active rows | Integration / Concurrency | xUnit, Testcontainers | 3 |
 | NFR-REL-02 | Boundary cases §3.1 (conflict engine unit tests + API tests) | Unit / Integration | xUnit | 3 |
 | NFR-REL-03 | Shared `AssertProblemDetails` helper on every 4xx/5xx response | Integration | xUnit | 3 |

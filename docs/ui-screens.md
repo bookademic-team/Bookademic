@@ -222,6 +222,7 @@ The message is chosen by the `code` field of the `Problem` response, not by the 
 | 409 | `DUPLICATE_SERIAL_NUMBER` | "This serial number is already registered." |
 | 409 | `TRAINING_ALREADY_GRANTED` | "This student is already authorized for this category." |
 | 409 | `EMAIL_ALREADY_REGISTERED` | "An account with this e-mail address already exists." |
+| 429 | `TOO_MANY_REQUESTS` | "Too many login attempts. Please try again in a minute." |
 | 5xx | (any other) | "Something went wrong. Please try again." |
 
 ## 9. Traceability (Story → Screen → Endpoint)

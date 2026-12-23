@@ -22,13 +22,16 @@ From the repo root: `docker compose up --build`, then open http://localhost:5173
 ## E2E tests
 Playwright tests of the [acceptance scenarios](../docs/test/e2e-scenarios.md), in `web/e2e/`. They run against the whole app:
 
-    docker compose up --build -d     # repo root
+    docker compose up --build -d     # repo root, with LOGIN_PERMIT_LIMIT=1000 in .env (see below)
     cd web
     npm ci
     npx playwright install chromium  # once
     npm run e2e                      # all tests
     npm run e2e -- us-10             # one file (the setup project runs first)
     npx playwright show-report
+
+**Login limit.** The API allows 5 login attempts per minute and IP (ADR-0006) and the tests log in more often. Before
+`docker compose up`, put `LOGIN_PERMIT_LIMIT=1000` in `.env` at the repo root (copy `.env.example`), otherwise they fail with 429.
 
 CI runs them on every pull request (job *E2E (Playwright)*); the HTML report is the artifact `playwright-report`.
 

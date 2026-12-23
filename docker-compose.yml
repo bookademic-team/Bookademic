@@ -38,6 +38,7 @@ services:
       Smtp__Host: mailpit
       Smtp__Port: "1025"
       Jwt__SigningKey: ${JWT_SIGNING_KEY:-dev-only-signing-key-change-me-0123456789abcd}
+      RateLimiting__Login__PermitLimit: ${LOGIN_PERMIT_LIMIT:-5}   # login attempts per minute and IP (ADR-0006)
     ports:
       - "8080:8080"
     depends_on:

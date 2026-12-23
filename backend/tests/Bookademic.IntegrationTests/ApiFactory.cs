@@ -46,6 +46,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Booking:NoShow:Enabled", "false");
         // Tests insert past PENDING rows on purpose; the US-08 expiry job must not close them in the background.
         builder.UseSetting("Booking:PendingExpiry:Enabled", "false");
+        // Every test request has the same client address; only LoginRateLimitTests tests the login limit (ADR-0006).
+        builder.UseSetting("RateLimiting:Login:PermitLimit", "100000");
         builder.ConfigureTestServices(services =>
         {
             services.AddSingleton<ProbeEventRecorder>();
