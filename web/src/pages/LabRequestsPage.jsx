@@ -3,10 +3,14 @@ import { Alert, App, Button, Flex, Input, Modal, Popconfirm, Space, Switch, Tabl
 import dayjs from 'dayjs';
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api/client';
+import { useAuth } from '../auth/AuthContext';
+import { ROLES } from '../auth/roles';
+import HandoverActions from '../components/HandoverActions';
 
 // SCR-08 approval part – US-08 (#12), Mürsel. RESEARCH_ASSISTANT and ADMIN.
 // Tab 1 "Lab requests": GET /reservations?kind=LAB (+ status) → approve (POST …/approve) or reject with a reason of
 //   5–500 characters (POST …/reject); "History" → GET /reservations/{id}/history.
+//   Hand over and return of an approved reservation: components/HandoverActions.jsx (US-15, Mirac).
 // Tab 2 "Instructor approvals": GET /lab-approvals – the lab panel view of US-13.
 // Device names come from GET /resources (US-12); if that fails, the id is shown.
 
@@ -23,6 +27,7 @@ const shortId = (id) => id.slice(0, 8);
 const when = (r) => `${dayjs(r.startsAt).format('DD.MM.YYYY HH:mm')}–${dayjs(r.endsAt).format('HH:mm')}`;
 
 function RequestsTab() {
+  const { hasRole } = useAuth();
   const { message } = App.useApp();
   const [onlyPending, setOnlyPending] = useState(true);
   const [items, setItems] = useState([]);
@@ -146,6 +151,13 @@ function RequestsTab() {
                 Reject
               </Button>
             </>
+          )}
+          {hasRole([ROLES.RESEARCH_ASSISTANT]) && (
+            <HandoverActions
+              reservation={r}
+              title={`${names[r.resourceId] ?? 'Resource'} · ${when(r)}`}
+              onChanged={reload}
+            />
           )}
           <Button size="small" icon={<HistoryOutlined />} onClick={() => showHistory(r)}>
             History
