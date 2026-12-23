@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Bookademic API
-  version: 0.2.4
+  version: 0.2.5
   summary: Shared booking core for office hours and laboratory resources.
   description: |
     API-first contract for Bookademic (SENG 321; created in Sprint 1, updated in Sprint 2).
@@ -123,12 +123,42 @@ paths:
               schema: { $ref: '#/components/schemas/User' }
         '401': { $ref: '#/components/responses/Unauthorized' }
 
+  /admin/users:
+    get:
+      tags: [M1 Identity]
+      operationId: listUsers
+      summary: List accounts for role management (ADMIN only)
+      description: |
+        Added in v0.2.5 for the role screen of SCR-09 (US-03): the admin needs the user ids to assign roles.
+        Ordered by full name, at most 200 entries; `search` matches the name or the e-mail (case-insensitive).
+      x-story: [US-03]
+      x-priority: should
+      parameters:
+        - in: query
+          name: search
+          required: false
+          schema: { type: string, maxLength: 100 }
+      responses:
+        '200':
+          description: Accounts
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
   /admin/users/{userId}/role:
     put:
       tags: [M1 Identity]
       operationId: assignUserRole
       summary: Assign a role to a staff member (ADMIN only)
-      description: Every change is written to the audit log.
+      description: |
+        Every change is written to the audit log (`identity.audit_log`, FR-M1-06).
+        Setting the role the user already has changes nothing and writes no audit entry.
+        An admin cannot change their own role (`400 VALIDATION_ERROR`), so at least one ADMIN always remains.
+        The user's current token keeps the old role until it expires; the next login returns the new role.
       x-story: [US-03]
       x-priority: should
       parameters:
