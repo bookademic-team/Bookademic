@@ -39,6 +39,12 @@ public class NotificationRulesTests
             .ShouldBe(new StatusChangeDecision(NotificationType.RESERVATION_CANCELLED, Recipient.Owner));
 
     [Fact]
+    public void Expired_request_notifies_the_owner_even_though_the_owner_is_changedBy() =>
+        NotificationRules.ForStatusChange(Change(ReservationStatus.PENDING, ReservationStatus.CANCELLED,
+                changedBy: Owner, cause: Cause.EXPIRED))
+            .ShouldBe(new StatusChangeDecision(NotificationType.RESERVATION_CANCELLED, Recipient.Owner));
+
+    [Fact]
     public void Student_cancelling_their_appointment_notifies_the_host() =>
         NotificationRules.ForStatusChange(Change(ReservationStatus.APPROVED, ReservationStatus.CANCELLED,
                 ReservationKind.APPOINTMENT, changedBy: Owner))

@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization;
 using Bookademic.Api.Infrastructure;
 using Bookademic.Booking.Core;
 using Bookademic.Identity;
@@ -12,7 +11,8 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services
     .AddControllers()
-    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()))
+    // R3: enums only by name in JSON, query and route (Infrastructure/StrictEnumBinding.cs)
+    .AddStrictEnums()
     // the controllers live in the module projects
     .AddApplicationPart(typeof(IdentityModule).Assembly)
     .AddApplicationPart(typeof(BookingModule).Assembly)

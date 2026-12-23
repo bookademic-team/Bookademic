@@ -44,6 +44,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Semester:EndDate", DateTime.UtcNow.AddDays(60).ToString("yyyy-MM-dd"));
         // Tests insert past APPROVED reservations on purpose; HandoverEndpointTests calls NoShowService directly.
         builder.UseSetting("Booking:NoShow:Enabled", "false");
+        // Tests insert past PENDING rows on purpose; the US-08 expiry job must not close them in the background.
+        builder.UseSetting("Booking:PendingExpiry:Enabled", "false");
         builder.ConfigureTestServices(services =>
         {
             services.AddSingleton<ProbeEventRecorder>();

@@ -37,6 +37,8 @@ public static class NotificationMessages
                 $"A student cancelled their appointment{when}.{reason}",
             NotificationType.RESERVATION_CANCELLED when e.Cause == Cause.MAINTENANCE =>
                 $"Your {what}{when} was cancelled because the device is in maintenance.{reason}",
+            NotificationType.RESERVATION_CANCELLED when e.Cause == Cause.EXPIRED =>
+                $"Your {what} request{when} was not approved before its start time and was closed.",
             NotificationType.RESERVATION_CANCELLED => $"Your {what}{when} was cancelled.{reason}",
             _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Not a reservation status notification.")
         };

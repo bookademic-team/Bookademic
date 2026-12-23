@@ -14,7 +14,9 @@ public static class BookingModule
     public static IServiceCollection AddBookingModule(this IServiceCollection services)
     {
         services.AddModuleDbContext<BookingDbContext>(BookingDbContext.SchemaName);
-        services.AddScoped<IBookingEngine, BookingEngine>();
+        services.AddScoped<BookingEngine>();
+        services.AddScoped<IBookingEngine>(sp => sp.GetRequiredService<BookingEngine>());
+        services.AddHostedService<PendingExpiryJob>();   // US-08 Mürsel: close PENDING requests after their start
         services.AddScoped<ReservationQueryService>();   // US-08 Mürsel
         services.AddScoped<CalendarService>();   // US-10 Emir
         services.AddScoped<IReservationStatistics, ReservationStatistics>();   // US-05 Sıla (usage report of M1)

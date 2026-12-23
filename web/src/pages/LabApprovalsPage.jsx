@@ -19,7 +19,7 @@ const fetchApprovals = (activeOnly) => api.get(`/lab-approvals?activeOnly=${acti
 const fetchCategories = () =>
   api
     .get('/resources')
-    .then((data) => [...new Set((Array.isArray(data) ? data : (data?.items ?? [])).map((r) => r.category))].sort())
+    .then((data) => [...new Set((Array.isArray(data) ? data : (data?.items ?? [])).map((r) => r.category))].sort((a, b) => a.localeCompare(b)))
     .catch(() => []);
 
 export default function LabApprovalsPage() {
@@ -68,7 +68,8 @@ export default function LabApprovalsPage() {
       .finally(() => {
         if (!ignore) setApprovalsLoading(false);
       });
-    fetchCategories().then((data) => {
+    // fetchCategories never rejects (it falls back to []), so the promise is not awaited here.
+    void fetchCategories().then((data) => {
       if (!ignore) setCategories(data);
     });
     return () => {
@@ -104,12 +105,12 @@ export default function LabApprovalsPage() {
   const changeDate = (d) => {
     const next = d ?? dayjs();
     setDate(next);
-    loadDay(next);
+    void loadDay(next); // loadDay shows its own error
   };
 
   const changeActiveOnly = (value) => {
     setActiveOnly(value);
-    loadApprovals(value);
+    void loadApprovals(value); // loadApprovals shows its own error
   };
 
   const openGrant = (appointment) => {
@@ -130,7 +131,7 @@ export default function LabApprovalsPage() {
       });
       message.success(`Lab access approved until ${dayjs(approval.expiresOn).format('DD MMM YYYY')}.`);
       setGranting(null);
-      loadApprovals(activeOnly);
+      await loadApprovals(activeOnly);
     } catch (e) {
       setFormError(e.message);
     } finally {

@@ -226,6 +226,32 @@ public class ReservationsEndpointTests(ApiFactory api)
     }
 
     [Fact]
+    public async Task Approval_that_ends_before_the_reservation_day_is_403_LAB_APPROVAL_REQUIRED()
+    {
+        // Valid today, but it ends two days from now; the reservation is a week ahead (finding 2).
+        var studentId = Guid.NewGuid();
+        await GrantAsync(studentId, approvalDaysLeft: 2);
+        var resourceId = await NewResourceAsync();
+
+        var response = await api.CreateClientAs(Roles.Student, studentId)
+            .PostAsJsonAsync(Url, Body(resourceId, Tomorrow10.AddDays(6), Tomorrow10.AddDays(6).AddHours(1)));
+        await ShouldBeProblem(response, HttpStatusCode.Forbidden, "LAB_APPROVAL_REQUIRED");
+    }
+
+    [Fact]
+    public async Task Approval_is_enough_for_a_reservation_on_its_last_day()
+    {
+        var studentId = Guid.NewGuid();
+        await GrantAsync(studentId, approvalDaysLeft: 2);
+        var resourceId = await NewResourceAsync();
+
+        // Tomorrow10 + 1 day = 10:00 Istanbul on the approval's expiry day.
+        var response = await api.CreateClientAs(Roles.Student, studentId)
+            .PostAsJsonAsync(Url, Body(resourceId, Tomorrow10.AddDays(1), Tomorrow10.AddDays(1).AddHours(1)));
+        response.StatusCode.ShouldBe(HttpStatusCode.Created);
+    }
+
+    [Fact]
     public async Task Approval_for_another_category_does_not_count()
     {
         var studentId = Guid.NewGuid();
