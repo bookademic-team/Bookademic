@@ -270,10 +270,18 @@ public class ReservationApprovalTests(ApiFactory api)
     }
 
     [Fact]
-    public async Task A_defined_numeric_enum_value_still_works()
+    public async Task A_defined_numeric_enum_value_is_400_too_only_names_are_accepted()
     {
-        var id = await InsertAsync();   // PENDING = 0
+        // R3 (Sprint 3 retro): enums are bound only by name, as in the OpenAPI contract (StrictEnumBinding).
         var response = await api.CreateClientAs(Roles.ResearchAssistant).GetAsync($"{Url}?kind=0&status=0");
+        await ShouldBeProblem(response, HttpStatusCode.BadRequest, "VALIDATION_ERROR");
+    }
+
+    [Fact]
+    public async Task Enum_names_work_in_any_case()
+    {
+        var id = await InsertAsync();   // PENDING
+        var response = await api.CreateClientAs(Roles.ResearchAssistant).GetAsync($"{Url}?kind=lab&status=Pending");
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         (await JsonOf(response)).EnumerateArray().Select(r => r.GetProperty("id").GetGuid()).ShouldContain(id);
