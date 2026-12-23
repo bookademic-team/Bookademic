@@ -30,6 +30,9 @@ public static class IdentityModule
         services.AddSingleton<JwtTokenIssuer>();
         services.AddScoped<LoginService>();
 
+        // US-03 admin assigns roles, every change in identity.audit_log
+        services.AddScoped<RoleAssignmentService>();
+
         // US-04 in-app notifications: one handler per event of ADR-0003, GET /notifications
         services.AddScoped<NotificationService>();
         services.AddScoped<IEventHandler<ReservationStatusChanged>, ReservationStatusChangedHandler>();
