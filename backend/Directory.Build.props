@@ -7,5 +7,11 @@
     <LangVersion>latest</LangVersion>
     <InvariantGlobalization>false</InvariantGlobalization>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <!-- #114: a compiler or analyzer warning fails the build (locally and in CI). -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- NuGet audit warnings (NU1901-NU1904) stay warnings: a new advisory for a package must not block every
+         pull request at once. They are still shown in the build output and fixed by raising the version
+         in Directory.Packages.props. -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
   </PropertyGroup>
 </Project>
