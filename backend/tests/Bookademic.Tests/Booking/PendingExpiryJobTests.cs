@@ -136,7 +136,8 @@ public class PendingExpiryJobTests
         _events.OnFirstEvent = async e =>
         {
             await using var db = new BookingDbContext(_options);
-            var other = await db.Reservations.SingleAsync(r => r.Id == requests.Single(id => id != e.ReservationId));
+            var otherId = requests.Single(id => id != e.ReservationId);
+            var other = await db.Reservations.SingleAsync(r => r.Id == otherId);
             db.StatusChanges.Add(other.MoveTo(ReservationStatus.REJECTED, Guid.NewGuid(), "Device is booked"));
             await db.SaveChangesAsync();
         };
