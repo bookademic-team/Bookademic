@@ -155,7 +155,8 @@ We do **not** use EF Core migrations. Every table is written by hand in PostgreS
 | identity | `001_create_users.sql` | US-01 | Mehmet |
 | identity | `002_create_notifications.sql` | US-04 | Mehmet |
 | booking | `001_create_booking_tables.sql` | skeleton | Mürsel |
-| booking | `002_…` and later | US-06, US-08, US-09 | Mürsel, Sıla (next free number) |
+| booking | `002_add_no_show_status.sql` | ADR-0008 (no-show) | Mürsel |
+| booking | `003_…` and later | US-06, US-08, US-09, US-05 | Mürsel, Sıla (next free number) |
 | lab | `000_create_schema.sql` | skeleton | Mürsel |
 | lab | `001_create_resources.sql` | US-11 | Melih |
 | lab | `002_create_lab_approvals_and_training_authorizations.sql` | US-06 | Mürsel (US-13/US-14 Melih build on these) |

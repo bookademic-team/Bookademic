@@ -21,6 +21,7 @@ public class ReservationTransitionTests
         { ReservationStatus.APPROVED, ReservationStatus.CHECKED_IN },
         { ReservationStatus.APPROVED, ReservationStatus.CANCELLED },
         { ReservationStatus.APPROVED, ReservationStatus.COMPLETED },
+        { ReservationStatus.APPROVED, ReservationStatus.NO_SHOW },
         { ReservationStatus.CHECKED_IN, ReservationStatus.COMPLETED },
     };
 
@@ -61,13 +62,14 @@ public class ReservationTransitionTests
             checkedPairs++;
         }
 
-        checkedPairs.ShouldBe(6 * 6 - 7);
+        checkedPairs.ShouldBe(7 * 7 - 8);
     }
 
     [Theory]
     [InlineData(ReservationStatus.REJECTED)]
     [InlineData(ReservationStatus.CANCELLED)]
     [InlineData(ReservationStatus.COMPLETED)]
+    [InlineData(ReservationStatus.NO_SHOW)]
     public void Final_states_have_no_way_out(ReservationStatus final) =>
         Enum.GetValues<ReservationStatus>().ShouldAllBe(to => !Reservation.CanMove(final, to));
 

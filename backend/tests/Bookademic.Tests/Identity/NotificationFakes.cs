@@ -29,6 +29,9 @@ internal sealed class FakeBookingEngine : IBookingEngine
     public Task<bool> HasActiveReservationAsync(Guid resourceId, CancellationToken ct = default) => throw new NotSupportedException();
     public Task<int> CountApprovedAsync(Guid ownerId, IReadOnlyCollection<Guid> resourceIds, CancellationToken ct = default) => throw new NotSupportedException();
     public Task<IReadOnlySet<Guid>> FindBusyResourcesAsync(IReadOnlyCollection<Guid> resourceIds, DateTimeOffset from, DateTimeOffset to, CancellationToken ct = default) => throw new NotSupportedException();
+
+    // ADR-0008
+    public Task<ReservationSnapshot> MarkNoShowAsync(Guid reservationId, Guid changedBy, string? reason, CancellationToken ct = default) => throw new NotSupportedException();
 }
 
 /// <summary>IAppointmentLookup that knows one host per appointment.</summary>
