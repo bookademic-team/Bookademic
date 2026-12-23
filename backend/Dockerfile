@@ -11,4 +11,6 @@ WORKDIR /app
 COPY --from=build /app .
 ENV ASPNETCORE_URLS=http://+:8080
 EXPOSE 8080
+# Run as the non-root "app" user of the aspnet image (SonarQube docker:S6471); port 8080 needs no root.
+USER $APP_UID
 ENTRYPOINT ["dotnet", "Bookademic.Api.dll"]

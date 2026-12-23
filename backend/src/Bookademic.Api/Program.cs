@@ -52,7 +52,4 @@ app.MapHealthChecks("/health").AllowAnonymous();
 
 app.MapControllers();   // every controller: [Route(ApiRoutes.Prefix + "/…")] → /api/v1/…
 
-app.Run();
-
-/// <summary>Visible to WebApplicationFactory in the integration tests.</summary>
-public partial class Program;
+await app.RunAsync();
