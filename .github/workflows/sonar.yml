@@ -3,16 +3,16 @@
 # into develop are analysed; other branches would need the paid Team plan.
 # Runs on every push to develop, on pull requests into develop from this repository (forks have no SONAR_TOKEN)
 # and by hand (Actions -> SonarQube -> Run workflow, on develop).
-# First analysis: a pull request cannot be analysed before the main branch has been. A push to the branch in
-# SONAR_BOOTSTRAP_BRANCH is therefore analysed as develop (only while that pull request is open).
 # The PostgreSQL .sql files are excluded: SonarQube Cloud would read them with its PL/SQL (Oracle) analyzer.
-# Coverage comes from the unit and integration tests in OpenCover format (Sonar does not read Cobertura for C#).
+# Backend coverage comes from the unit and integration tests in OpenCover format (Sonar does not read Cobertura
+# for C#), with the same scope as the CI gate (.github/coverlet.runsettings: API host and *.Contracts excluded).
+# Web coverage is not measured: web/ has no unit tests and is tested end to end with Playwright (web/e2e).
 # Needs: repository secret SONAR_TOKEN, and "Automatic Analysis" turned off in SonarQube Cloud.
 name: SonarQube
 
 on:
   push:
-    branches: [develop, feature/140-sonarqube]
+    branches: [develop]
   pull_request:
     branches: [develop]
   workflow_dispatch:
@@ -30,8 +30,6 @@ env:
   SONAR_PROJECT_KEY: bookademic-team_Bookademic
   SONAR_WEB_PROJECT_KEY: bookademic-team_Bookademic-web
   SONARSCANNER_VERSION: 12.2.0
-  SONAR_MAIN_BRANCH: develop
-  SONAR_BOOTSTRAP_BRANCH: feature/140-sonarqube
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
 
@@ -61,17 +59,11 @@ jobs:
       - name: Install SonarScanner for .NET
         run: dotnet tool install --global dotnet-sonarscanner --version "$SONARSCANNER_VERSION"
 
-      # Only on a push to the bootstrap branch: report it as the main branch (first analysis, see the top).
-      - name: Bootstrap the main branch analysis
-        if: github.event_name == 'push' && github.ref_name == env.SONAR_BOOTSTRAP_BRANCH
-        run: echo "SONAR_BRANCH_ARG=/d:sonar.branch.name=$SONAR_MAIN_BRANCH" >> "$GITHUB_ENV"
-
       - name: Begin analysis
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: >
           dotnet sonarscanner begin
-          $SONAR_BRANCH_ARG
           /k:"$SONAR_PROJECT_KEY"
           /o:"$SONAR_ORGANIZATION"
           /d:sonar.host.url="https://sonarcloud.io"
@@ -119,10 +111,6 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Bootstrap the main branch analysis
-        if: github.event_name == 'push' && github.ref_name == env.SONAR_BOOTSTRAP_BRANCH
-        run: echo "SONAR_BRANCH_ARG=-Dsonar.branch.name=$SONAR_MAIN_BRANCH" >> "$GITHUB_ENV"
-
       - name: Analyse web/ and upload to SonarQube Cloud
         uses: SonarSource/sonarqube-scan-action@v9
         env:
@@ -135,4 +123,4 @@ jobs:
             -Dsonar.projectKey=${{ env.SONAR_WEB_PROJECT_KEY }}
             -Dsonar.sources=src
             -Dsonar.exclusions=**/node_modules/**,dist/**
-            ${{ env.SONAR_BRANCH_ARG }}
+            -Dsonar.coverage.exclusions=**/*
