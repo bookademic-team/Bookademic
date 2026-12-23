@@ -9,36 +9,47 @@
 | Dashboards | Backend: https://sonarcloud.io/project/overview?id=bookademic-team_Bookademic · Web: https://sonarcloud.io/project/overview?id=bookademic-team_Bookademic-web |
 | Owner | Mehmet (DevOps), see [RACI](../sprint1/raci.md) |
 
-> **Status (23 December):** numbers from the first SonarQube Cloud analysis of `develop` (commit `c286073`, branch `feature/140-sonarqube` analysed as the main branch). The quality gate is computed from the second analysis on; all numbers are refreshed from the run on the final release commit before the submission.
+> **Status (23 December):** numbers from the first SonarQube Cloud analysis of `develop` (commit `c286073`, branch `feature/140-sonarqube` analysed once as the main branch, because SonarQube Cloud analyses pull requests only after the main branch). The quality gate passes for both projects, on `develop` and on pull request #159. All numbers are refreshed from the run on the final release commit before the submission.
 
 ## 1. Summary
 
 | Measure | Backend | Web |
 | --- | --- | --- |
 | Lines of code | 3.5k | 2.5k (local pre-analysis) |
-| Quality gate | Not computed yet (first analysis) | Not computed yet (first analysis) |
+| Quality gate ("Sonar way") | Passed (`develop` and pull request #159) | Passed (`develop` and pull request #159) |
 | Open issues | 17 | 9 |
 | Security issues (rating) | 3 (E): 2 Blocker (B15–B16), 1 Low (B1) | 0 (A) |
 | Security hotspots (review rating) | 0 (A) | 0 (A) |
 | Reliability issues (rating) | 1 (A): 1 Medium (B2) | 9 (D): 1 High (W1), 8 Medium (W2–W9) |
 | Maintainability issues (rating) | 13 (A) | 0 (A) |
+| Technical debt | 5 min (all in `Program.cs`) | 0 |
+| Debt ratio | 0.0 % | 0.0 % |
 | Duplicated lines | 0.0 % | 1.0 % |
-| Coverage | 98.9 % (unit + integration tests) | 0.0 % (see note) |
+| Coverage | 98.9 % (unit + integration tests; CI gate: 98.53 % line coverage, see note) | Not measured (see note) |
 | Analysis warnings | 1, PL/SQL (see note); fixed by excluding `.sql` files | 0 |
 
-**Security rating E** comes only from B15–B16. After they are marked *Accepted* (reason in 2.1) and B1 is fixed, the expected rating is A.
+**Security rating E** comes only from B15–B16. After they are marked *Accepted* (reason in 3.1) and B1 is fixed, the expected rating is A.
 
-**Reliability rating D (web)** comes from W1–W9: one `sort()` without a compare function and eight promises without error handling. The fixes are small (section 3); the expected rating after them is A.
+**Reliability rating D (web)** comes from W1–W9: one `sort()` without a compare function and eight promises without error handling. The fixes are small (section 4); the expected rating after them is A.
 
-**Web coverage 0.0 %** means that no coverage report is imported for `web/`, not that the screens are untested. The web app has no unit tests; it is tested end to end with Playwright against the running system (#139, `web/e2e`), and end-to-end tests do not produce line coverage. The course requirement (at least 50 % unit-test coverage) is met by the backend, where the business rules are. Because of this, the "coverage on new code" condition of the quality gate cannot pass for pull requests that change only `web/`; this is a known limitation, not a regression.
+**Backend coverage: SonarQube 98.9 %, CI 98.53 %.** Both come from the same unit and integration tests with the same scope (the API host and the `*.Contracts` projects are excluded: `sonar.coverage.exclusions` in the workflow, `.github/coverlet.runsettings` in CI). The CI gate reports *line* coverage (CI run on commit `cdabf96`). SonarQube's *Coverage* combines line and condition (branch) coverage, so the two numbers differ slightly; neither is close to the 50 % limit.
+
+**Web coverage is not measured.** The web app has no unit tests; it is tested end to end with Playwright against the running system (#139, `web/e2e`), and end-to-end tests do not produce line coverage. The workflow therefore excludes all web files from coverage (`sonar.coverage.exclusions=**/*`), so the "coverage on new code" condition of the quality gate does not apply to `web/` and cannot fail pull requests that change only the web app. The course requirement (at least 50 % unit-test coverage) is met by the backend, where the business rules are.
 
 **PL/SQL analysis warning (backend).** SonarQube Cloud read the module SQL files (`Persistence/Sql`, `Persistence/Seed`) with its PL/SQL (Oracle) analyzer and warned that four of its rules need an Oracle data dictionary. Our SQL is PostgreSQL 17 DDL and seed data, so Oracle rules do not apply. The workflow therefore excludes `**/*.sql` from the analysis (`sonar.exclusions`); the SQL is covered by the integration tests, which apply every file to a real PostgreSQL 17 database.
 
 A local pre-analysis with SonarQube Community 26.12 on `develop` @ `7bd4f53` (14 December) found the same backend findings except B15–B16 and the same 9 web findings.
 
-## 2. Findings
+## 2. NFR check
 
-### 2.1 Backend
+| NFR | Target | Backend | Web | Met? |
+| --- | --- | --- | --- | --- |
+| [NFR-MAIN-04](../sprint2/nfr.md) code quality | Maintainability rating A, duplication < 3 %, debt ratio < 5 % | A, 0.0 %, 0.0 % | A, 1.0 %, 0.0 % | Yes |
+| [NFR-SEC-07](../sprint2/nfr.md) no known vulnerabilities | 0 Blocker/Critical vulnerabilities, 0 unreviewed hotspots, 0 committed secrets | 0 open Blocker/Critical after B15–B16 were marked *Accepted*; 0 hotspots | 0 vulnerabilities, 0 hotspots | Yes, **only with the acceptance of B15–B16** (reason in 3.1). Without it the backend has 2 Blocker vulnerabilities and the requirement is not met. The only committed key is the development placeholder. |
+
+## 3. Findings
+
+### 3.1 Backend
 
 | # | Severity | Rule | Where | Finding | Decision |
 | --- | --- | --- | --- | --- | --- |
@@ -53,14 +64,14 @@ A local pre-analysis with SonarQube Community 26.12 on `develop` @ `7bd4f53` (14
 | B12–B13 | Info | CA1873 | `ReservationStatusChangedHandler.cs:38`, `SqlScriptRunner.cs:130` | Log argument evaluated even when logging is off. | **Accept** (low cost, not on a hot path). |
 | B14 | Info | SYSLIB1045 | `DemoUsersSeedTests.cs:29` | Use `[GeneratedRegex]`. | **Accept** (test code). |
 
-### 2.2 Web
+### 3.2 Web
 
 | # | Severity | Rule | Where | Finding | Decision |
 | --- | --- | --- | --- | --- | --- |
 | W1 | Critical (bug) | javascript:S2871 | `LabApprovalsPage.jsx:22` | `sort()` without a compare function sorts numbers as text. | **Fix:** pass a compare function. |
 | W2–W9 | Major (bug) | javascript:S9383 | `NotificationBell.jsx:25`, `LabApprovalsPage.jsx:71,107,112,133`, `LabReservePage.jsx:54`, `TrainingsPage.jsx:102,114` | A promise is neither awaited nor given a `.catch`, so an API error is lost silently. | **Fix:** `await` inside `try/catch` or add `.catch(showError)`. |
 
-## 3. Technical-debt plan
+## 4. Technical-debt plan
 
 | Item | Findings | Owner | Target |
 | --- | --- | --- | --- |
@@ -69,7 +80,7 @@ A local pre-analysis with SonarQube Community 26.12 on `develop` @ `7bd4f53` (14
 | Nullable warnings in tests, warnings as errors | B4–B6 | Mehmet (#114) | Final code freeze |
 | Accepted findings | B7–B16 | – | Marked "Accepted" in SonarQube Cloud with the reason above |
 
-## 4. How to reproduce
+## 5. How to reproduce
 
 1. Push to `develop`, open a pull request into `develop`, or run **Actions → SonarQube → Run workflow** on `develop`.
 2. The backend job builds the solution between `dotnet sonarscanner begin` and `end`, runs the unit and integration tests with OpenCover coverage, and uploads the result. The web job scans `web/src`.
