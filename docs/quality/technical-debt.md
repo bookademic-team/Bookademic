@@ -5,28 +5,36 @@
 | Tool | SonarQube Cloud (sonarcloud.io), quality profile "Sonar way", quality gate "Sonar way" |
 | Projects | `bookademic-team_Bookademic` (backend, .NET 10) and `bookademic-team_Bookademic-web` (web, React) |
 | Workflow | [.github/workflows/sonar.yml](../../.github/workflows/sonar.yml), runs on every push to `develop` and on pull requests into `develop` (SonarQube Cloud Free plan: main branch and pull requests) |
-| Analysed commit | `develop` @ `7bd4f53` (release `v0.3.0-sprint3` + Sprint 3 records) |
+| Analysed commit | SonarQube Cloud: `c286073` (`develop` @ `ba52f86` + this workflow and report). Local pre-analysis: `develop` @ `7bd4f53` |
 | Dashboards | Backend: https://sonarcloud.io/project/overview?id=bookademic-team_Bookademic · Web: https://sonarcloud.io/project/overview?id=bookademic-team_Bookademic-web |
 | Owner | Mehmet (DevOps), see [RACI](../sprint1/raci.md) |
 
-> **Note:** the numbers below come from the first analysis. They are replaced with the numbers of the SonarQube Cloud run on the final release commit before the submission.
+> **Status (23 December):** numbers from the first SonarQube Cloud analysis of `develop` (commit `c286073`, branch `feature/140-sonarqube` analysed as the main branch). The quality gate is computed from the second analysis on; all numbers are refreshed from the run on the final release commit before the submission.
 
 ## 1. Summary
 
 | Measure | Backend | Web |
 | --- | --- | --- |
-| Lines of code | 3,062 | 2,550 |
-| Quality gate | Passed | Passed |
-| Bugs (reliability rating) | 0 (A) | 9 (D) |
-| Vulnerabilities (security rating) | 1 (B) | 0 (A) |
-| Security hotspots | 0 | 0 |
-| Code smells (maintainability rating) | 13 (A) | 0 (A) |
-| Technical debt (maintainability) | 5 min (debt ratio 0.0 %) | 0 min* |
-| Duplicated lines | 0.0 % | 1.1 % |
-| Coverage (unit + integration) | 98.9 % (719 tests) | not measured (no web tests yet) |
-| Cyclomatic / cognitive complexity | 772 / 295 | – |
+| Lines of code | 3.5k | 2.5k (local pre-analysis) |
+| Quality gate | Not computed yet (first analysis) | Not computed yet (first analysis) |
+| Open issues | 17 | 9 |
+| Security issues (rating) | 3 (E): 2 Blocker (B15–B16), 1 Low (B1) | 0 (A) |
+| Security hotspots (review rating) | 0 (A) | 0 (A) |
+| Reliability issues (rating) | 1 (A): 1 Medium (B2) | 9 (D): 1 High (W1), 8 Medium (W2–W9) |
+| Maintainability issues (rating) | 13 (A) | 0 (A) |
+| Duplicated lines | 0.0 % | 1.0 % |
+| Coverage | 98.9 % (unit + integration tests) | 0.0 % (see note) |
+| Analysis warnings | 1, PL/SQL (see note); fixed by excluding `.sql` files | 0 |
 
-\* The 9 web bugs need about 50 min to fix; Sonar counts this as reliability effort, not as maintainability debt.
+**Security rating E** comes only from B15–B16. After they are marked *Accepted* (reason in 2.1) and B1 is fixed, the expected rating is A.
+
+**Reliability rating D (web)** comes from W1–W9: one `sort()` without a compare function and eight promises without error handling. The fixes are small (section 3); the expected rating after them is A.
+
+**Web coverage 0.0 %** means that no coverage report is imported for `web/`, not that the screens are untested. The web app has no unit tests; it is tested end to end with Playwright against the running system (#139, `web/e2e`), and end-to-end tests do not produce line coverage. The course requirement (at least 50 % unit-test coverage) is met by the backend, where the business rules are. Because of this, the "coverage on new code" condition of the quality gate cannot pass for pull requests that change only `web/`; this is a known limitation, not a regression.
+
+**PL/SQL analysis warning (backend).** SonarQube Cloud read the module SQL files (`Persistence/Sql`, `Persistence/Seed`) with its PL/SQL (Oracle) analyzer and warned that four of its rules need an Oracle data dictionary. Our SQL is PostgreSQL 17 DDL and seed data, so Oracle rules do not apply. The workflow therefore excludes `**/*.sql` from the analysis (`sonar.exclusions`); the SQL is covered by the integration tests, which apply every file to a real PostgreSQL 17 database.
+
+A local pre-analysis with SonarQube Community 26.12 on `develop` @ `7bd4f53` (14 December) found the same backend findings except B15–B16 and the same 9 web findings.
 
 ## 2. Findings
 
@@ -35,7 +43,9 @@
 | # | Severity | Rule | Where | Finding | Decision |
 | --- | --- | --- | --- | --- | --- |
 | B1 | Minor (vulnerability) | docker:S6471 | `backend/Dockerfile:9` | The API container runs as `root`. | **Fix:** add `USER $APP_UID` (non-root user of the `aspnet` image). |
-| B2 | Major | csharpsquid:S6966 | `Program.cs:55` | `app.Run()` instead of `await app.RunAsync()`. | **Fix.** |
+| B15 | Blocker (vulnerability) | csharpsquid:S6781 | `AuthSetup.cs:33` (token validation) | "JWT secret keys should not be disclosed": the key is read from `Jwt:SigningKey`, and a value for it is committed in `appsettings.Development.json` (and as the default in `docker-compose.yml` / `.env.example`). | **Accept:** the committed value is the documented development key `dev-only-signing-key-change-me-…`, used only for the local one-command run (`docker compose up`) and never for a real deployment. Any shared or public deployment sets its own random key through `JWT_SIGNING_KEY` / `Jwt__SigningKey` (README, `.env.example`, deployment view). No production key is in the repository. |
+| B16 | Blocker (vulnerability) | csharpsquid:S6781 | `JwtTokenIssuer.cs:31` (token issuing, US-02) | Same finding at the place where the same key signs tokens. | **Accept**, same reason as B15. |
+| B2 | Reliability, Medium | csharpsquid:S6966 | `Program.cs:55` | `app.Run()` instead of `await app.RunAsync()`. | **Fix.** |
 | B3 | Info | ASP0027 | `Program.cs:58` | `public partial class Program { }` is no longer needed in .NET 10. | **Fix:** remove it (tests use `WebApplicationFactory<Program>`, still works). |
 | B4–B6 | Major | CS8602, CS8604 | `IncomingAppointmentsEndpointTests.cs:94,150,167` | Possible null reference in test code. | **Fix** together with #114 (warnings as errors). |
 | B7–B9 | Info | CA1859 | `DayCancellationService`, `AppointmentService`, `OfficeHourService` (`Lock…Async`) | Return type could be `Task<int>`. | **Accept:** these helpers only take a PostgreSQL advisory lock; the row count they would return has no meaning. |
@@ -57,7 +67,7 @@
 | Floating promises and sort in the web pages | W1–W9 | Page owners (Melih, Mürsel, Mehmet) | Final code freeze |
 | Non-root API container, `RunAsync`, `Program` stub | B1–B3 | Mehmet | Final code freeze |
 | Nullable warnings in tests, warnings as errors | B4–B6 | Mehmet (#114) | Final code freeze |
-| Accepted findings | B7–B14 | – | Marked "Accepted" in SonarQube Cloud with the reason above |
+| Accepted findings | B7–B16 | – | Marked "Accepted" in SonarQube Cloud with the reason above |
 
 ## 4. How to reproduce
 
