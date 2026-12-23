@@ -128,6 +128,70 @@ public class BookingInMemoryTests
         ex.Status.ShouldBe(404);
     }
 
+    // ---- US-08 findings: requests whose start time has passed ------------------------------------------
+
+    [Theory]
+    [InlineData(0)]     // starts right now
+    [InlineData(-2)]    // started two hours ago
+    [InlineData(-48)]   // last week's request still in the queue
+    public async Task Approve_after_the_start_time_is_409_and_changes_nothing(int startInHours)
+    {
+        var r = await AddAsync(startInHours: startInHours);
+
+        var ex = await Should.ThrowAsync<DomainException>(() => Engine().ApproveAsync(r.Id, Assistant));
+
+        ex.Status.ShouldBe(409);
+        ex.Code.ShouldBe(ErrorCodes.InvalidStateTransition);
+        (await _db.Reservations.SingleAsync(x => x.Id == r.Id)).Status.ShouldBe(ReservationStatus.PENDING);
+        _events.Published.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Reject_after_the_start_time_is_still_allowed()
+    {
+        var r = await AddAsync(startInHours: -2);
+
+        (await Engine().RejectAsync(r.Id, Assistant, "Too late to review")).Status.ShouldBe(ReservationStatus.REJECTED);
+    }
+
+    [Fact]
+    public async Task Expiry_closes_only_PENDING_requests_that_have_started()
+    {
+        var started = await AddAsync(startInHours: -1);
+        var startsNow = await AddAsync(startInHours: 0);
+        var future = await AddAsync(startInHours: 1);
+        var approvedStarted = await AddAsync(ReservationStatus.APPROVED, startInHours: -1);
+
+        var closed = await Engine().ExpireStartedRequestsAsync();
+
+        closed.ShouldBe(2);
+        (await _db.Reservations.SingleAsync(x => x.Id == started.Id)).Status.ShouldBe(ReservationStatus.CANCELLED);
+        (await _db.Reservations.SingleAsync(x => x.Id == startsNow.Id)).Status.ShouldBe(ReservationStatus.CANCELLED);
+        (await _db.Reservations.SingleAsync(x => x.Id == future.Id)).Status.ShouldBe(ReservationStatus.PENDING);
+        (await _db.Reservations.SingleAsync(x => x.Id == approvedStarted.Id)).Status.ShouldBe(ReservationStatus.APPROVED);
+    }
+
+    [Fact]
+    public async Task Expiry_writes_the_history_row_by_the_owner_and_publishes_Cause_EXPIRED()
+    {
+        var r = await AddAsync(startInHours: -1);
+
+        await Engine().ExpireStartedRequestsAsync();
+
+        var row = await _db.StatusChanges.SingleAsync(s => s.ReservationId == r.Id && s.ToStatus == ReservationStatus.CANCELLED);
+        row.FromStatus.ShouldBe(ReservationStatus.PENDING);
+        row.ChangedBy.ShouldBe(Student);
+        row.Reason.ShouldBe("Expired: not approved before the start time");
+
+        var e = _events.Published.OfType<ReservationStatusChanged>().Single();
+        e.Cause.ShouldBe(Cause.EXPIRED);
+        e.OwnerId.ShouldBe(Student);
+    }
+
+    [Fact]
+    public async Task Expiry_with_nothing_to_close_returns_0() =>
+        (await Engine().ExpireStartedRequestsAsync()).ShouldBe(0);
+
     // ---- cancel (US-09) --------------------------------------------------------------------------------
 
     [Fact]

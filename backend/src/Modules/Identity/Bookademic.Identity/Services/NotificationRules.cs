@@ -27,6 +27,9 @@ public static class NotificationRules
             ReservationStatus.REJECTED =>
                 new(NotificationType.RESERVATION_REJECTED, Recipient.Owner),
             ReservationStatus.CANCELLED when e.Cause is Cause.USER or Cause.MAINTENANCE => Cancelled(e),
+            // US-08: nobody answered the request before its start time; the student should know why it is gone.
+            ReservationStatus.CANCELLED when e.Cause == Cause.EXPIRED =>
+                new(NotificationType.RESERVATION_CANCELLED, Recipient.Owner),
             _ => null
         };
     }

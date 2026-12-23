@@ -1,5 +1,6 @@
 using Bookademic.Booking.Contracts;
 using Bookademic.Booking.Core.Engine;
+using Bookademic.Booking.Core.Jobs;
 using Bookademic.Booking.Core.Persistence;
 using Bookademic.Booking.Core.Services;
 using Bookademic.SharedKernel.Persistence;
@@ -13,7 +14,9 @@ public static class BookingModule
     public static IServiceCollection AddBookingModule(this IServiceCollection services)
     {
         services.AddModuleDbContext<BookingDbContext>(BookingDbContext.SchemaName);
-        services.AddScoped<IBookingEngine, BookingEngine>();
+        services.AddScoped<BookingEngine>();
+        services.AddScoped<IBookingEngine>(sp => sp.GetRequiredService<BookingEngine>());
+        services.AddHostedService<PendingExpiryJob>();   // US-08 Mürsel: close PENDING requests after their start
         services.AddScoped<ReservationQueryService>();   // US-08 Mürsel
         services.AddScoped<CalendarService>();   // US-10 Emir
         // Register your services here, e.g. services.AddScoped<ResourceService>();

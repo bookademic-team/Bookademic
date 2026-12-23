@@ -42,6 +42,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Jwt:SigningKey", SigningKey);
         // Always about two months ahead, so tests that need slots of the next weeks also pass near the real semester end.
         builder.UseSetting("Semester:EndDate", DateTime.UtcNow.AddDays(60).ToString("yyyy-MM-dd"));
+        // Tests insert past PENDING rows on purpose; the US-08 expiry job must not close them in the background.
+        builder.UseSetting("Booking:PendingExpiry:Enabled", "false");
         builder.ConfigureTestServices(services =>
         {
             services.AddSingleton<ProbeEventRecorder>();

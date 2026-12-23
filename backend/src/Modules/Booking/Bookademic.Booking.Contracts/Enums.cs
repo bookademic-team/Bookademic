@@ -9,4 +9,5 @@ public enum ReservationKind { LAB, APPOINTMENT }
 public enum ReservationStatus { PENDING, APPROVED, REJECTED, CANCELLED, CHECKED_IN, COMPLETED, NO_SHOW }
 
 /// <summary>Why a status changed (ADR-0003). M3 and M4 pass it so M2 can publish it without knowing the reason.</summary>
-public enum Cause { USER, MAINTENANCE, DAY_CANCELLED, REDIRECTED, AUTO_COMPLETED }
+/// EXPIRED: a PENDING lab request whose start time passed before anyone approved or rejected it (US-08, PendingExpiryJob).
+public enum Cause { USER, MAINTENANCE, DAY_CANCELLED, REDIRECTED, AUTO_COMPLETED, EXPIRED }

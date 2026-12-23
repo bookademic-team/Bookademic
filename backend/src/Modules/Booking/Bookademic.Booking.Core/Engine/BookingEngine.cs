@@ -76,8 +76,19 @@ internal sealed partial class BookingEngine(
         DomainException.Conflict(ErrorCodes.SlotUnavailable, "The resource is already booked for this time.");
 
     // ---- US-08 (#12) – Mürsel ------------------------------------------------------------------
-    public Task<ReservationSnapshot> ApproveAsync(Guid reservationId, Guid changedBy, CancellationToken ct = default) =>
-        TransitionAsync(reservationId, ReservationStatus.APPROVED, changedBy, Cause.USER, reason: null, ct);
+    public async Task<ReservationSnapshot> ApproveAsync(Guid reservationId, Guid changedBy, CancellationToken ct = default)
+    {
+        var reservation = await db.Reservations.AsNoTracking().FirstOrDefaultAsync(r => r.Id == reservationId, ct)
+                          ?? throw DomainException.NotFound("Reservation not found.");
+
+        // A request whose time has already started cannot be approved any more: the student may not come, and the
+        // PendingExpiryJob closes it as CANCELLED (Cause.EXPIRED). Other statuses get the normal FR-M2-08 message below.
+        if (reservation.Status == ReservationStatus.PENDING && clock.GetUtcNow() >= reservation.StartsAt)
+            throw DomainException.Conflict(ErrorCodes.InvalidStateTransition,
+                "The requested time has already started, so this request can no longer be approved.");
+
+        return await TransitionAsync(reservationId, ReservationStatus.APPROVED, changedBy, Cause.USER, reason: null, ct);
+    }
 
     public Task<ReservationSnapshot> RejectAsync(Guid reservationId, Guid changedBy, string reason, CancellationToken ct = default) =>
         TransitionAsync(reservationId, ReservationStatus.REJECTED, changedBy, Cause.USER, ReservationRules.RequireReason(reason), ct);
