@@ -20,6 +20,7 @@ public static class LabModule
         services.AddScoped<LabApprovalService>();   // US-13 Melih
         services.AddScoped<TrainingService>();   // US-14 Melih
         services.AddScoped<MaintenanceService>();   // US-16 Melih
+        services.AddScoped<HandoverService>();   // US-15 Mirac
         services.AddScoped<IReservationDescriber, LabReservationDescriber>();   // US-10 Emir (calendar titles)
         services.AddScoped<IResourceDirectory, ResourceDirectory>();   // US-05 Sıla (usage report of M1)
         return services;

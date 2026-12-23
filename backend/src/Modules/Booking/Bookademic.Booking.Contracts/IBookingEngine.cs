@@ -29,6 +29,10 @@ public interface IBookingEngine
     /// </summary>
     Task<int> CancelUpcomingAsync(Guid resourceId, Guid changedBy, Cause cause, string? reason, CancellationToken ct = default);
 
+    /// <summary>APPROVED → CHECKED_IN for a LAB reservation: the device was handed over. 409 INVALID_STATE_TRANSITION for an
+    /// appointment or from any other status. M3 verifies the handover code before it calls this. (US-15)</summary>
+    Task<ReservationSnapshot> CheckInAsync(Guid reservationId, Guid changedBy, CancellationToken ct = default);
+
     /// <summary>APPROVED/CHECKED_IN → COMPLETED. (US-14 training, ADR-0003 auto-completion)</summary>
     Task<ReservationSnapshot> CompleteAsync(Guid reservationId, Guid changedBy, Cause cause, string? reason, CancellationToken ct = default);
 
