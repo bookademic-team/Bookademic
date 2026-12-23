@@ -34,7 +34,7 @@ test('E2E-03-01 Admin gives a new user a staff role', async ({ page, request }) 
   await signIn(page, ADMIN);
   await expect(page.getByText('(ADMIN)')).toBeVisible();
   await menuItem(page, 'Users and roles').click();
-  await expect(page.getByText('Users and roles', { exact: true })).toBeVisible();
+  await expect(page.locator('.ant-card-head-title', { hasText: 'Users and roles' })).toBeVisible();
   await page.getByPlaceholder('Search by name or e-mail').fill(user.email);
   await page.getByRole('button', { name: 'Search' }).click();
   const row = page.locator('.ant-table-tbody tr.ant-table-row').filter({ hasText: user.email });
