@@ -1,4 +1,5 @@
 using Bookademic.Booking.Contracts;
+using Bookademic.OfficeHours.Contracts;
 using Bookademic.OfficeHours.Domain;
 using Bookademic.OfficeHours.Persistence;
 using Bookademic.SharedKernel.Errors;
@@ -11,6 +12,7 @@ namespace Bookademic.OfficeHours.Services;
 /// <summary>
 /// US-18 (#22): a student books a free slot with a topic (POST /appointments) and lists their own
 /// appointments (GET /appointments/my). Flow: docs/architecture/sequence/US-18.md.
+/// US-22 (#26): with relatedReservationId the appointment is a help appointment about an own lab reservation.
 /// US-19 (#23): a host lists the appointments of one day (GET /appointments/incoming).
 /// </summary>
 public sealed class AppointmentService(
@@ -28,6 +30,9 @@ public sealed class AppointmentService(
         var slot = await db.Slots.AsNoTracking().FirstOrDefaultAsync(s => s.Id == slotId, ct)
                    ?? throw DomainException.NotFound("Slot not found.");
         var schedule = await db.Schedules.AsNoTracking().FirstAsync(s => s.Id == slot.ScheduleId, ct);
+
+        if (request.RelatedReservationId is { } relatedId)
+            await EnsureHelpAppointmentAsync(studentId, slot, relatedId, ct);
 
         if (slot.StartsAt <= clock.GetUtcNow())
             throw DomainException.BadRequest(ErrorCodes.InvalidInterval,
@@ -54,13 +59,30 @@ public sealed class AppointmentService(
 
             // A concurrent booking of the same slot fails here with 409 SLOT_UNAVAILABLE (EXCLUDE constraint).
             var created = await booking.CreateAsync(command, token);
-            db.Appointments.Add(new Appointment(created.Id, slot.Id, slot.HostId, studentId, topic));
+            db.Appointments.Add(new Appointment(created.Id, slot.Id, slot.HostId, studentId, topic, request.RelatedReservationId));
             await db.SaveChangesAsync(token);
             return created;
         }, ct);
 
         return new AppointmentDto(reservation.Id, slot.Id, slot.ScheduleId, slot.Type, slot.HostId, studentId, topic,
-            schedule.Location, null, slot.StartsAt, slot.EndsAt, reservation.Status);
+            schedule.Location, request.RelatedReservationId, slot.StartsAt, slot.EndsAt, reservation.Status);
+    }
+
+    /// <summary>
+    /// US-22 (#26), FR-M4-09: a help appointment is booked in a SUPPORT slot and refers to the student's own lab
+    /// reservation in status APPROVED or CHECKED_IN. Everything else is 403 FORBIDDEN with the same text, also an
+    /// unknown id, so the answer does not tell whether someone else's reservation exists.
+    /// </summary>
+    private async Task EnsureHelpAppointmentAsync(Guid studentId, Slot slot, Guid relatedReservationId, CancellationToken ct)
+    {
+        if (slot.Type != ScheduleType.SUPPORT)
+            throw DomainException.BadRequest(ErrorCodes.ValidationError,
+                "A help appointment for a lab reservation can only be booked in a support hour.");
+
+        var related = await booking.GetAsync(relatedReservationId, ct);
+        if (related is not { Kind: ReservationKind.LAB, Status: ReservationStatus.APPROVED or ReservationStatus.CHECKED_IN }
+            || related.OwnerId != studentId)
+            throw DomainException.Forbidden("You can ask for help only with your own approved or checked-in lab reservation.");
     }
 
     private Task LockStudentHostDayAsync(Guid studentId, Guid hostId, DateOnly day, CancellationToken ct) =>
