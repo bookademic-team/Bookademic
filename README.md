@@ -231,6 +231,13 @@ The test strategy, levels and quality gates are described in the [Test Plan](doc
 | [Sprint 3 Test Report](docs/test-plan.md#7-sprint-3-test-report) | Test runs, coverage per module (unit + integration and unit only), results per story, concurrency test, NFR checks | Mirac |
 | [Stand-up Records and Retrospective](docs/meetings/) | Sprint 3 kick-off (7 December), stand-ups (8–13 December), demo rehearsal (13 December), Sprint 3 retrospective with action items for the Final sprint | Sıla |
 
+### Final – Quality and release
+
+| Document | Description | Owner |
+|---|---|---|
+| [SonarQube Workflow](.github/workflows/sonar.yml) | SonarQube Cloud analysis of backend and web on every push to `develop` and every pull request into `develop` | Mehmet |
+| [Technical-Debt Report](docs/quality/technical-debt.md) | SonarQube results, NFR-MAIN-04 and NFR-SEC-07 check, findings with decisions, technical-debt plan | Mehmet |
+
 ## Repository structure
 
 ```text

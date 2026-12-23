@@ -56,6 +56,23 @@ internal sealed class InMemoryBookingEngine : IBookingEngine
         return Task.FromResult(Move(reservationId, ReservationStatus.COMPLETED));
     }
 
+    public Task<int> CancelUpcomingAsync(Guid resourceId, Guid changedBy, Cause cause, string? reason,
+        CancellationToken ct = default)
+    {
+        var upcoming = Reservations.Values
+            .Where(r => r.ResourceId == resourceId
+                        && r.Status is ReservationStatus.PENDING or ReservationStatus.APPROVED
+                        && r.StartsAt > DateTimeOffset.UtcNow)
+            .Select(r => r.Id)
+            .ToList();
+        foreach (var id in upcoming)
+        {
+            Cancelled.Add((id, cause, reason));
+            Move(id, ReservationStatus.CANCELLED);
+        }
+        return Task.FromResult(upcoming.Count);
+    }
+
     public Task<bool> HasActiveReservationAsync(Guid resourceId, CancellationToken ct = default) =>
         Task.FromResult(Reservations.Values.Any(r => r.ResourceId == resourceId && Active.Contains(r.Status)));
 
