@@ -1,4 +1,5 @@
 using Bookademic.Booking.Contracts;
+using Bookademic.Lab.Contracts;
 using Bookademic.Lab.Eligibility;
 using Bookademic.Lab.Persistence;
 using Bookademic.Lab.Services;
@@ -19,6 +20,7 @@ public static class LabModule
         services.AddScoped<LabApprovalService>();   // US-13 Melih
         services.AddScoped<TrainingService>();   // US-14 Melih
         services.AddScoped<IReservationDescriber, LabReservationDescriber>();   // US-10 Emir (calendar titles)
+        services.AddScoped<IResourceDirectory, ResourceDirectory>();   // US-05 Sıla (usage report of M1)
         return services;
     }
 }
