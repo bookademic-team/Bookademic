@@ -25,6 +25,7 @@ const STATUS_COLORS = {
   CANCELLED: 'default',
   CHECKED_IN: 'cyan',
   COMPLETED: 'blue',
+  NO_SHOW: 'volcano', // ADR-0008: approved lab reservation that was never picked up
 };
 
 // Weeks start on Monday (Turkish academic week), whatever the browser locale says.

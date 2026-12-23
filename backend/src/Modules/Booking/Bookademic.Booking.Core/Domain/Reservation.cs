@@ -39,14 +39,15 @@ public sealed class Reservation
 
     /// <summary>
     /// FR-M2-08: the only status changes the system allows. Anything else → 409 INVALID_STATE_TRANSITION.
-    /// Used by approve/reject (US-08), cancel (US-09), complete (US-14, ADR-0003) and check-in (US-15).
+    /// Used by approve/reject (US-08), cancel (US-09), complete (US-14, ADR-0003), check-in (US-15) and no-show (ADR-0008).
     /// </summary>
     private static readonly Dictionary<ReservationStatus, ReservationStatus[]> AllowedTransitions = new()
     {
         [ReservationStatus.PENDING] = [ReservationStatus.APPROVED, ReservationStatus.REJECTED, ReservationStatus.CANCELLED],
-        [ReservationStatus.APPROVED] = [ReservationStatus.CHECKED_IN, ReservationStatus.CANCELLED, ReservationStatus.COMPLETED],
+        [ReservationStatus.APPROVED] = [ReservationStatus.CHECKED_IN, ReservationStatus.CANCELLED, ReservationStatus.COMPLETED,
+            ReservationStatus.NO_SHOW],
         [ReservationStatus.CHECKED_IN] = [ReservationStatus.COMPLETED],
-        // REJECTED, CANCELLED and COMPLETED are final.
+        // REJECTED, CANCELLED, COMPLETED and NO_SHOW are final.
     };
 
     public static bool CanMove(ReservationStatus from, ReservationStatus to) =>

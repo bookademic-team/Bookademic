@@ -67,6 +67,16 @@ internal sealed class InMemoryBookingEngine : IBookingEngine
         DateTimeOffset to, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlySet<Guid>>(resourceIds.Where(BusyResources.Contains).ToHashSet());
 
+    // ADR-0008
+    public List<Guid> NoShows { get; } = [];
+
+    public Task<ReservationSnapshot> MarkNoShowAsync(Guid reservationId, Guid changedBy, string? reason,
+        CancellationToken ct = default)
+    {
+        NoShows.Add(reservationId);
+        return Task.FromResult(Move(reservationId, ReservationStatus.NO_SHOW));
+    }
+
     private ReservationSnapshot Move(Guid id, ReservationStatus to)
     {
         var updated = Reservations[id] with { Status = to };

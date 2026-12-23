@@ -63,6 +63,7 @@ public class NotificationRulesTests
     [InlineData(ReservationStatus.APPROVED, ReservationStatus.CHECKED_IN, ReservationKind.LAB)]
     [InlineData(ReservationStatus.CHECKED_IN, ReservationStatus.COMPLETED, ReservationKind.LAB)]
     [InlineData(ReservationStatus.APPROVED, ReservationStatus.COMPLETED, ReservationKind.APPOINTMENT)]
+    [InlineData(ReservationStatus.APPROVED, ReservationStatus.NO_SHOW, ReservationKind.LAB)]          // ADR-0008
     public void Creation_check_in_and_completion_give_no_notification(ReservationStatus? from, ReservationStatus to, ReservationKind kind) =>
         NotificationRules.ForStatusChange(Change(from, to, kind)).ShouldBeNull();
 }
