@@ -5,6 +5,7 @@
 # and by hand (Actions -> SonarQube -> Run workflow, on develop).
 # First analysis: a pull request cannot be analysed before the main branch has been. A push to the branch in
 # SONAR_BOOTSTRAP_BRANCH is therefore analysed as develop (only while that pull request is open).
+# The PostgreSQL .sql files are excluded: SonarQube Cloud would read them with its PL/SQL (Oracle) analyzer.
 # Coverage comes from the unit and integration tests in OpenCover format (Sonar does not read Cobertura for C#).
 # Needs: repository secret SONAR_TOKEN, and "Automatic Analysis" turned off in SonarQube Cloud.
 name: SonarQube
@@ -77,7 +78,8 @@ jobs:
           /d:sonar.token="$SONAR_TOKEN"
           /d:sonar.cs.opencover.reportsPaths="TestResults/sonar/**/coverage.opencover.xml"
           /d:sonar.cs.vstest.reportsPaths="TestResults/sonar/**/*.trx"
-          /d:sonar.coverage.exclusions="src/Bookademic.Api/**,**/*.Contracts/**,**/Persistence/Sql/**,**/Persistence/Seed/**"
+          /d:sonar.exclusions="**/*.sql"
+          /d:sonar.coverage.exclusions="src/Bookademic.Api/**,**/*.Contracts/**"
 
       - name: Build
         run: dotnet build --configuration Release
