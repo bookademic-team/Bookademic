@@ -36,7 +36,7 @@ public static class NotificationMessages
             NotificationType.RESERVATION_CANCELLED when recipient == Recipient.Host =>
                 $"A student cancelled their appointment{when}.{reason}",
             NotificationType.RESERVATION_CANCELLED when e.Cause == Cause.MAINTENANCE =>
-                $"Your {what}{when} was cancelled because the device is in maintenance.{reason}",
+                $"Your {what}{when} was cancelled because the device or room is in maintenance.{reason}",
             NotificationType.RESERVATION_CANCELLED when e.Cause == Cause.EXPIRED =>
                 $"Your {what} request{when} was not approved before its start time and was closed.",
             NotificationType.RESERVATION_CANCELLED => $"Your {what}{when} was cancelled.{reason}",

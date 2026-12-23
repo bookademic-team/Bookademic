@@ -28,7 +28,7 @@ export default function HandoverActions({ reservation, title, onChanged }) {
     try {
       await action();
     } catch (e) {
-      setError(e.message);
+      setError(e.code === 'RESOURCE_IN_MAINTENANCE' ? 'This device is under maintenance and cannot be handed over.' : e.message);
     } finally {
       setBusy(false);
     }
