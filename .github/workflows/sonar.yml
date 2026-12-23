@@ -1,0 +1,136 @@
+# Final: SonarQube Cloud static analysis and technical-debt report (backend and web).
+# SonarQube Cloud Free plan: only the main branch (develop, the repository's default branch) and pull requests
+# into develop are analysed; other branches would need the paid Team plan.
+# Runs on every push to develop, on pull requests into develop from this repository (forks have no SONAR_TOKEN)
+# and by hand (Actions -> SonarQube -> Run workflow, on develop).
+# First analysis: a pull request cannot be analysed before the main branch has been. A push to the branch in
+# SONAR_BOOTSTRAP_BRANCH is therefore analysed as develop (only while that pull request is open).
+# Coverage comes from the unit and integration tests in OpenCover format (Sonar does not read Cobertura for C#).
+# Needs: repository secret SONAR_TOKEN, and "Automatic Analysis" turned off in SonarQube Cloud.
+name: SonarQube
+
+on:
+  push:
+    branches: [develop, feature/140-sonarqube]
+  pull_request:
+    branches: [develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: sonar-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SONAR_ORGANIZATION: bookademic-team
+  SONAR_PROJECT_KEY: bookademic-team_Bookademic
+  SONAR_WEB_PROJECT_KEY: bookademic-team_Bookademic-web
+  SONARSCANNER_VERSION: 12.2.0
+  SONAR_MAIN_BRANCH: develop
+  SONAR_BOOTSTRAP_BRANCH: feature/140-sonarqube
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  backend:
+    name: SonarQube Cloud (backend)
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0   # full history for blame data and new-code detection
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: backend/global.json
+
+      - uses: actions/setup-java@v6   # the scanner runs on Java
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install SonarScanner for .NET
+        run: dotnet tool install --global dotnet-sonarscanner --version "$SONARSCANNER_VERSION"
+
+      # Only on a push to the bootstrap branch: report it as the main branch (first analysis, see the top).
+      - name: Bootstrap the main branch analysis
+        if: github.event_name == 'push' && github.ref_name == env.SONAR_BOOTSTRAP_BRANCH
+        run: echo "SONAR_BRANCH_ARG=/d:sonar.branch.name=$SONAR_MAIN_BRANCH" >> "$GITHUB_ENV"
+
+      - name: Begin analysis
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: >
+          dotnet sonarscanner begin
+          $SONAR_BRANCH_ARG
+          /k:"$SONAR_PROJECT_KEY"
+          /o:"$SONAR_ORGANIZATION"
+          /d:sonar.host.url="https://sonarcloud.io"
+          /d:sonar.token="$SONAR_TOKEN"
+          /d:sonar.cs.opencover.reportsPaths="TestResults/sonar/**/coverage.opencover.xml"
+          /d:sonar.cs.vstest.reportsPaths="TestResults/sonar/**/*.trx"
+          /d:sonar.coverage.exclusions="src/Bookademic.Api/**,**/*.Contracts/**,**/Persistence/Sql/**,**/Persistence/Seed/**"
+
+      - name: Build
+        run: dotnet build --configuration Release
+
+      - name: Unit tests
+        run: >
+          dotnet test tests/Bookademic.Tests/Bookademic.Tests.csproj
+          --configuration Release --no-build
+          --collect:"XPlat Code Coverage"
+          --results-directory ./TestResults/sonar/unit
+          --logger "trx;LogFilePrefix=unit"
+          -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=opencover
+
+      - name: Integration tests
+        if: ${{ !cancelled() }}
+        run: >
+          dotnet test tests/Bookademic.IntegrationTests/Bookademic.IntegrationTests.csproj
+          --configuration Release --no-build
+          --collect:"XPlat Code Coverage"
+          --results-directory ./TestResults/sonar/integration
+          --logger "trx;LogFilePrefix=integration"
+          -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=opencover
+
+      - name: End analysis and upload to SonarQube Cloud
+        if: ${{ !cancelled() }}
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: dotnet sonarscanner end /d:sonar.token="$SONAR_TOKEN"
+
+  web:
+    name: SonarQube Cloud (web)
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Bootstrap the main branch analysis
+        if: github.event_name == 'push' && github.ref_name == env.SONAR_BOOTSTRAP_BRANCH
+        run: echo "SONAR_BRANCH_ARG=-Dsonar.branch.name=$SONAR_MAIN_BRANCH" >> "$GITHUB_ENV"
+
+      - name: Analyse web/ and upload to SonarQube Cloud
+        uses: SonarSource/sonarqube-scan-action@v9
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: https://sonarcloud.io
+        with:
+          projectBaseDir: web
+          args: >
+            -Dsonar.organization=${{ env.SONAR_ORGANIZATION }}
+            -Dsonar.projectKey=${{ env.SONAR_WEB_PROJECT_KEY }}
+            -Dsonar.sources=src
+            -Dsonar.exclusions=**/node_modules/**,dist/**
+            ${{ env.SONAR_BRANCH_ARG }}
