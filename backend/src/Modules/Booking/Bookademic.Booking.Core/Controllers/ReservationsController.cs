@@ -2,6 +2,7 @@ using Bookademic.Booking.Contracts;
 using Bookademic.Booking.Core.Services;
 using Bookademic.SharedKernel;
 using Bookademic.SharedKernel.Errors;
+using Bookademic.SharedKernel.Persistence;
 using Bookademic.SharedKernel.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -23,19 +24,22 @@ public partial class ReservationsController(IBookingEngine engine) : ControllerB
     /// createReservation (US-06) – a student requests a lab device or room; it starts as PENDING and waits for US-08.
     /// 201, 400 VALIDATION_ERROR / INVALID_INTERVAL, 401, 403 FORBIDDEN / LAB_APPROVAL_REQUIRED / TRAINING_REQUIRED,
     /// 404 NOT_FOUND, 409 RESOURCE_IN_MAINTENANCE / SLOT_UNAVAILABLE.
+    /// One transaction for the check and the insert: the lock of M3 against a parallel maintenance (US-16) lasts until commit.
     /// </summary>
     [HttpPost]
     [Authorize(Roles = Roles.Student)]
-    public async Task<ActionResult<ReservationDto>> Create(NewReservation request, CancellationToken ct)
+    public async Task<ActionResult<ReservationDto>> Create(NewReservation request,
+        [FromServices] IUnitOfWork unitOfWork, CancellationToken ct)
     {
-        var created = await engine.CreateAsync(new CreateReservation(
+        var command = new CreateReservation(
             ReservationKind.LAB,
             request.ResourceId!.Value,
             User.GetUserId(),
             request.StartsAt!.Value,
             request.EndsAt!.Value,
             request.Purpose,
-            ReservationStatus.PENDING), ct);
+            ReservationStatus.PENDING);
+        var created = await unitOfWork.ExecuteAsync(token => engine.CreateAsync(command, token), ct);
 
         return Created($"/{ApiRoutes.Prefix}/reservations/{created.Id}", ReservationDto.From(created));
     }

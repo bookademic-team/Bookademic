@@ -37,7 +37,8 @@ public sealed class MaintenanceService(LabDbContext db, IBookingEngine booking, 
         {
             // Two people starting maintenance of the same resource at once: the second one waits here,
             // then sees MAINTENANCE and gets 409 instead of cancelling the same reservations again.
-            await LockResourceAsync(resourceId, token);
+            // It also waits for reservations that are being created, so they are cancelled below as well.
+            await db.LockForMaintenanceAsync(resourceId, token);
 
             var resource = await db.Resources.FirstOrDefaultAsync(r => r.Id == resourceId, token)
                            ?? throw DomainException.NotFound("Resource not found.");
@@ -62,9 +63,4 @@ public sealed class MaintenanceService(LabDbContext db, IBookingEngine booking, 
 
         return ResourceDto.From(resource);
     }
-
-    /// <summary>pg_advisory_xact_lock is released automatically at commit or rollback (same pattern as US-17, US-18, US-20).</summary>
-    private Task LockResourceAsync(Guid resourceId, CancellationToken ct) =>
-        db.Database.ExecuteSqlInterpolatedAsync(
-            $"SELECT pg_advisory_xact_lock(hashtextextended({$"lab.maintenance:{resourceId}"}, 0))", ct);
 }

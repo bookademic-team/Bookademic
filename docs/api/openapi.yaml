@@ -667,7 +667,13 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
-        '409': { $ref: '#/components/responses/InvalidTransition' }
+        '409':
+          description: |
+            The reservation is not APPROVED (`INVALID_STATE_TRANSITION`), or its resource is in maintenance
+            (`RESOURCE_IN_MAINTENANCE`)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
 
   /reservations/{reservationId}/check-in:
     parameters:

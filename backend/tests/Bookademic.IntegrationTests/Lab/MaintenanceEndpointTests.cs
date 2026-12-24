@@ -185,7 +185,7 @@ public class MaintenanceEndpointTests(ApiFactory api)
         {
             var notification = (await NotificationsOfAsync(owner)).ShouldHaveSingleItem();
             notification.Type.ShouldBe(NotificationType.RESERVATION_CANCELLED);
-            notification.Message.ShouldContain("because the device is in maintenance");
+            notification.Message.ShouldContain("because the device or room is in maintenance");
         }
     }
 

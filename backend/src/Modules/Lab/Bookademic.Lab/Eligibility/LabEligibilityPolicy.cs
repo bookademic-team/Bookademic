@@ -19,6 +19,9 @@ internal sealed class LabEligibilityPolicy(LabDbContext db) : IEligibilityPolicy
 
     public async Task<EligibilityResult> CheckAsync(CreateReservation request, CancellationToken ct = default)
     {
+        // Before the status is read: maintenance cannot start between this check and the insert of M2 (US-16).
+        await db.LockForReservationAsync(request.ResourceId, ct);
+
         var resource = await db.Resources.AsNoTracking()
             .Where(r => r.Id == request.ResourceId)
             .Select(r => new { r.Category, r.Status })

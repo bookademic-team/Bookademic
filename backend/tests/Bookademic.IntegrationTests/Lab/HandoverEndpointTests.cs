@@ -5,6 +5,7 @@ using Bookademic.Booking.Contracts;
 using Bookademic.Booking.Core.Domain;
 using Bookademic.Booking.Core.Persistence;
 using Bookademic.Booking.Core.Services;
+using Bookademic.Lab.Domain;
 using Bookademic.Lab.Persistence;
 using Bookademic.SharedKernel.Security;
 using Microsoft.EntityFrameworkCore;
@@ -41,11 +42,12 @@ public class HandoverEndpointTests(ApiFactory api)
     }
 
     private async Task<Guid> InsertAsync(ReservationStatus status = ReservationStatus.APPROVED,
-        ReservationKind kind = ReservationKind.LAB, DateTimeOffset? end = null, Guid? approvedBy = null)
+        ReservationKind kind = ReservationKind.LAB, DateTimeOffset? end = null, Guid? approvedBy = null,
+        Guid? resourceId = null)
     {
         var owner = Guid.NewGuid();
         var to = end ?? Tomorrow10.AddHours(1);
-        var reservation = new Reservation(Guid.NewGuid(), kind, Guid.NewGuid(), owner, to.AddHours(-1), to, "US-15 test", status);
+        var reservation = new Reservation(Guid.NewGuid(), kind, resourceId ?? Guid.NewGuid(), owner, to.AddHours(-1), to, "US-15 test", status);
 
         await using var scope = api.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<BookingDbContext>();
@@ -123,6 +125,27 @@ public class HandoverEndpointTests(ApiFactory api)
         await ShouldBeProblem(await Assistant().PostAsync($"{Url}/{id}/handover-code", null), HttpStatusCode.Conflict, "INVALID_STATE_TRANSITION");
         await ShouldBeProblem(await CheckInAsync(id, "123456"), HttpStatusCode.Conflict, "INVALID_STATE_TRANSITION");
         await ShouldBeProblem(await ReturnAsync(id), HttpStatusCode.Conflict, "INVALID_STATE_TRANSITION");
+    }
+
+    [Fact]
+    public async Task A_device_in_maintenance_gets_no_code_409_until_the_maintenance_ends()
+    {
+        var resource = new Resource(Guid.NewGuid(), "Rigol DS1054Z", ResourceType.DEVICE, "Oscilloscope", "B-204 Electronics Lab", null);
+        await using (var scope = api.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<LabDbContext>();
+            db.Resources.Add(resource);
+            await db.SaveChangesAsync();
+        }
+        // It has already started, so the maintenance does not cancel it.
+        var id = await InsertAsync(end: DateTimeOffset.UtcNow.AddMinutes(30), resourceId: resource.Id);
+        var maintenanceUrl = $"/api/v1/resources/{resource.Id}/maintenance";
+        (await Assistant().PostAsJsonAsync(maintenanceUrl, new { reason = "Calibration of the probe" })).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        await ShouldBeProblem(await Assistant().PostAsync($"{Url}/{id}/handover-code", null), HttpStatusCode.Conflict, "RESOURCE_IN_MAINTENANCE");
+
+        (await Assistant().DeleteAsync(maintenanceUrl)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await IssueAsync(id)).ShouldMatch("^[0-9]{6}$");
     }
 
     // ---- check-in and return -----------------------------------------------------------------------

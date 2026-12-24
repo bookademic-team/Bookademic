@@ -29,12 +29,18 @@ public sealed class HandoverService(LabDbContext db, IBookingEngine booking, IUn
     /// <summary>appsettings: "Handover": { "CodeLifetimeMinutes": 15 }, environment variable Handover__CodeLifetimeMinutes (SRS C5).</summary>
     public const string LifetimeKey = "Handover:CodeLifetimeMinutes";
 
-    /// <summary>A new code for an APPROVED lab reservation, otherwise 409. It replaces a code issued before.</summary>
+    /// <summary>
+    /// A new code for an APPROVED lab reservation, otherwise 409. It replaces a code issued before.
+    /// 409 RESOURCE_IN_MAINTENANCE while the device is in maintenance: maintenance (US-16) keeps a reservation that has
+    /// already started, but the device must not be handed over (#157).
+    /// </summary>
     public Task<HandoverCodeDto> IssueCodeAsync(Guid reservationId, CancellationToken ct = default) =>
         unitOfWork.ExecuteAsync(async token =>
         {
             await LockAsync(reservationId, token);
-            EnsureStatus(await GetLabReservationAsync(reservationId, token), ReservationStatus.APPROVED);
+            var reservation = await GetLabReservationAsync(reservationId, token);
+            EnsureStatus(reservation, ReservationStatus.APPROVED);
+            await EnsureNotInMaintenanceAsync(reservation.ResourceId, token);
 
             var handover = await db.HandoverCodes.FirstOrDefaultAsync(h => h.ReservationId == reservationId, token);
             if (handover is null)
@@ -97,6 +103,12 @@ public sealed class HandoverService(LabDbContext db, IBookingEngine booking, IUn
         if (reservation.Status != expected)
             throw DomainException.Conflict(ErrorCodes.InvalidStateTransition,
                 $"The reservation is {reservation.Status}, not {expected}.");
+    }
+
+    private async Task EnsureNotInMaintenanceAsync(Guid resourceId, CancellationToken ct)
+    {
+        if (await db.Resources.AnyAsync(r => r.Id == resourceId && r.Status == ResourceStatus.MAINTENANCE, ct))
+            throw DomainException.Conflict(ErrorCodes.ResourceInMaintenance, "The resource is under maintenance.");
     }
 
     /// <summary>Requests for the same reservation run one after another, so parallel guesses cannot pass the attempt limit.</summary>
