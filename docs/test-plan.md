@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Owner | Mirac – Quality Assurance & Test Automation Engineer |
-| Version | Sprint 3 (first version: Sprint 1, `v0.1.0-sprint1`); Sprint 3 results in [section 7](#7-sprint-3-test-report) |
+| Version | Final (first version: Sprint 1, `v0.1.0-sprint1`); Sprint 3 results in [section 7](#7-sprint-3-test-report), Final results in [section 8](#8-final-test-report) |
 | Related | [NFR specification](sprint2/nfr.md) (#66), [OpenAPI v0.2.3](api/openapi.yaml), [ADR-0001](adr/0001-tech-stack.md), [ADR-0002](adr/0002-authentication-with-jwt.md), [ADR-0003](adr/0003-notification-events-and-appointment-completion.md), [Database schema](architecture/database.md) |
 
 ## 1. Overview and Quality Objectives
@@ -253,6 +253,8 @@ Acceptance criterion: two concurrent requests for the same interval → exactly 
 
 The two-request case of the acceptance criterion is a special case of the 20-request test; the deterministic tests above show which layer rejects the losing request.
 
+**Note (Final sprint, 24 December):** two of these tests have failed intermittently on `develop`. `Twenty_parallel_POSTs_for_the_same_interval_give_one_201_and_nineteen_409` failed once in Sprint 3 (7.6). `Twenty_parallel_engine_calls_with_shifted_overlapping_intervals_leave_no_overlap` failed three times in the Final sprint, most recently on `dde35e1` in the SonarQube workflow ([run 51632683753, attempt 1](https://github.com/bookademic-team/Bookademic/actions/runs/51632683753/attempts/1)); the re-run of the same commit passed. The cause of the three Final failures is a PostgreSQL deadlock, see 8.7.
+
 `ExcludeConstraintTests` checks the constraint itself (created by the SQL file; overlap → `23P01`; back-to-back, cancelled and other-resource rows do not conflict). `EligibilityMatrixTests.Only_one_of_the_16_combinations_is_allowed` covers every combination of resource exists / in maintenance / lab approval / training.
 
 ### 7.5 NFR checks run in Sprint 3
@@ -280,3 +282,154 @@ Checks from section 6 that are planned for Sprint 3 but have no automated test y
 - The web app has lint and build in CI but no automated tests yet (no Vitest or Playwright suite); the end-to-end report is a Final-sprint deliverable.
 - The CI log shows 6 compiler warnings (nullable reference warnings in `IncomingAppointmentsEndpointTests`). They do not fail the build; #114 (warnings as errors) will address them.
 
+---
+
+## 8. Final Test Report
+
+| Field | Value |
+|---|---|
+| Issue | #142 |
+| Code tested | `develop` at `cf392f5` (merge of PR #176), which contains every Must and Should story |
+| CI run | [CI #51588300061](https://github.com/bookademic-team/Bookademic/actions/runs/51588300061), 24 Dec 2026, 15:48 (Europe/Istanbul) |
+| SonarQube run | [SonarQube #51588300008](https://github.com/bookademic-team/Bookademic/actions/runs/51588300008), same commit |
+| Unit, integration and architecture results, coverage | Artifact [`backend-test-results`](https://github.com/bookademic-team/Bookademic/actions/runs/51588300061/artifacts/17768133210): `TestResults/**/*.trx`, `coverage/index.html` (kept for 90 days) |
+| E2E results | Artifact [`playwright-report`](https://github.com/bookademic-team/Bookademic/actions/runs/51588300061/artifacts/17769422806): Playwright HTML report (kept for 90 days) |
+| Result | **987 of 987 backend tests and 11 of 11 E2E tests passed, 0 failed, 0 skipped.** Coverage gate passed: 98.0 % line coverage. **14 of the 25 E2E scenarios are not automated yet** (8.4), and one intermittent failure is open (8.7). |
+
+Pull requests merged after `cf392f5` are not in these numbers. The table above and the numbers below are updated from the run on the release commit (#145).
+
+### 8.1 Test runs
+
+| Test suite | Level | Tests | Passed | Failed | Skipped | Duration | Sprint 3 |
+|---|---|---:|---:|---:|---:|---:|---:|
+| `Bookademic.Tests` | Unit | 546 | 546 | 0 | 0 | 2 s | 424 |
+| `Bookademic.IntegrationTests` | Integration (PostgreSQL 17 in Testcontainers, `WebApplicationFactory`) | 435 | 435 | 0 | 0 | 12 s | 295 |
+| `Bookademic.ArchitectureTests` | Architecture (module boundaries) | 6 | 6 | 0 | 0 | < 1 s | 6 |
+| **Backend total** | | **987** | **987** | **0** | **0** | | **725** |
+| `web/e2e` | E2E (Playwright, Chromium, `docker compose up --build`) | 11 | 11 | 0 | 0 | 2.1 min | – |
+
+"Tests" counts every executed case: each `[InlineData]` row of a `[Theory]` is one test.
+
+### 8.2 Coverage
+
+The scope is the same as in 7.2: `Bookademic.Api` and the `*.Contracts` projects are excluded, and architecture tests are not counted. The web app has no unit tests, so there is no line coverage for `web/`; it is tested end to end (8.4).
+
+| Measurement | Line coverage | Threshold | Result | Sprint 3 |
+|---|---:|---:|---|---:|
+| Unit + integration tests (CI gate, NFR-MAIN-02) | **98.0 %** (2,361 of 2,409 lines) | 50 % | Pass | 98.5 % |
+| Unit tests only (informational, course requirement) | **68.2 %** (1,644 of 2,409 lines) | 50 % | Pass | 73.7 % |
+
+| Module | Assembly | Unit + integration | Unit only |
+|---|---|---:|---:|
+| M1 Identity | `Bookademic.Identity` | 98.7 % | 90.4 % |
+| M2 Booking Core | `Bookademic.Booking.Core` | 96.5 % | 58.8 % |
+| M3 Lab | `Bookademic.Lab` | 99.8 % | 66.9 % |
+| M4 Office Hours | `Bookademic.OfficeHours` | 99.3 % | 62.2 % |
+| Shared kernel | `Bookademic.SharedKernel` | 93.0 % | 55.6 % |
+| **Total** | 5 assemblies, 139 classes | **98.0 %** | **68.2 %** |
+
+Branch coverage: 91.9 % (761 of 828) with unit and integration tests, 76.5 % (634 of 828) with unit tests only.
+
+The CI log of the run gives the gate value (98.01 %). The unit-only, per-module and branch values come from a local run of the same commit with the same commands and settings; its merged line coverage is also 98.01 %.
+
+Unit-only coverage is lower than in Sprint 3 because the code grew by 708 lines and much of the new code (controllers, transactions, background jobs) is tested at integration level. The lowest class is `NoShowJob` (42.1 % with all tests): the tests call the no-show service directly, not the timer loop of the job.
+
+### 8.3 Results per user story
+
+All listed tests passed in the run above. The Must stories keep the tests of table 7.3; the second table below lists only what the Final sprint added or changed.
+
+**Should stories (Final sprint)**
+
+| Story | Unit test classes | Integration test classes | Error codes asserted | E2E | Result |
+|---|---|---|---|---|---|
+| US-03 Assign roles to staff | `RoleAssignmentServiceTests` | `AdminUsersTests` | `FORBIDDEN`, `NOT_FOUND`, `UNAUTHORIZED`, `VALIDATION_ERROR` | 2 of 2 passed | Pass |
+| US-05 Usage report | `UsageReportServiceTests` | `UsageReportTests` | `VALIDATION_ERROR`; 401 and 403 by status | 0 of 3 automated | Pass (backend), E2E open |
+| US-10 Weekly calendar | `CalendarServiceTests` | `CalendarEndpointTests` | `INVALID_INTERVAL`, `VALIDATION_ERROR`; 401 by status | 1 of 1 passed | Pass |
+| US-15 Handover code and return | `HandoverCodeTests` | `HandoverEndpointTests` | `INVALID_HANDOVER_CODE`, `INVALID_STATE_TRANSITION`, `RESOURCE_IN_MAINTENANCE`, `FORBIDDEN`, `NOT_FOUND`, `VALIDATION_ERROR` | 3 of 3 passed | Pass |
+| US-16 Device maintenance | `ResourceMaintenanceTests` | `MaintenanceEndpointTests`, `MaintenanceConcurrencyTests` | `RESOURCE_IN_MAINTENANCE`, `FORBIDDEN`, `NOT_FOUND`, `VALIDATION_ERROR` | 0 of 4 automated | Pass (backend), E2E open |
+| US-21 Redirect an appointment | `RedirectServiceTests` | `RedirectEndpointTests` | `NO_AVAILABLE_SLOT`, `INVALID_STATE_TRANSITION`, `FORBIDDEN`, `VALIDATION_ERROR`; 404 by status | 2 of 2 passed | Pass |
+| US-22 Help appointment | `AppointmentServiceTests` | `HelpAppointmentEndpointTests` | `FORBIDDEN`, `VALIDATION_ERROR` | 2 of 2 passed | Pass |
+| US-23 E-mail notifications | `NotificationEmailTests` | `EmailNotificationsTests` | – (delivery, retry and SMTP failure) | 0 of 2 automated | Pass (backend), E2E open |
+
+**Must stories and cross-cutting changes in the Final sprint**
+
+| Story / change | Tests added or extended | E2E | Result |
+|---|---|---|---|
+| US-02 Login rate limit (#141, ADR-0006) | `LoginRateLimitTests`: 6th attempt in a minute → 429 `TOO_MANY_REQUESTS` | Login is used by every scenario | Pass |
+| US-06, US-08 Eligibility on the last day, no approval after start, expiry of old requests (#160) | `PendingExpiryJobTests`, `ReservationApprovalTests`, `ReservationsEndpointTests`, `LabEligibilityPolicyTests` | E2E-MVP-01 steps 5–6 | Pass |
+| `NO_SHOW` status (#152, ADR-0008) | `BookingEngineNoShowTests`, `ReservationNoShowTests`, `HandoverEndpointTests` | – (background job) | Pass |
+| US-17 Slots end at the semester end (#154) | `SlotGeneratorTests`, `OfficeHourServiceTests`, `OfficeHoursEndpointTests` | E2E-MVP-01 step 1 | Pass |
+| Enum values only by name (#163) | `EnumBindingTests` | – | Pass |
+| US-13, US-14, US-18 (no rule change) | Table 7.3 | E2E-MVP-01 steps 2–4 | Pass |
+
+### 8.4 E2E results
+
+The scenarios are defined in [e2e-scenarios.md](test/e2e-scenarios.md) (#138). They run in CI on every pull request and every push to `develop` (job "E2E (Playwright)"), on a new database, one worker, without retries.
+
+| Scenario | Story | Result | Duration |
+|---|---|---|---:|
+| E2E-MVP-01 From office hour to an approved lab reservation (setup project) | US-06, US-08, US-13, US-14, US-17, US-18 | Pass | 1.3 min |
+| E2E-03-01 Admin gives a new user a staff role | US-03 | Pass | 5.6 s |
+| E2E-03-02 Only an admin can assign roles | US-03 | Pass | 3.4 s |
+| E2E-10-01 All my bookings in one list | US-10 | Pass | 3.0 s |
+| E2E-15-01 Check-out with a code and return | US-15 | Pass | 4.3 s |
+| E2E-15-02 Wrong code | US-15 | Pass | 3.9 s |
+| E2E-15-03 Code only for an approved reservation | US-15 | Pass | 2.9 s |
+| E2E-21-01 Instructor redirects to a support hour | US-21 | Pass | 7.7 s |
+| E2E-21-02 No free slot | US-21 | Pass | 4.6 s |
+| E2E-22-01 Student asks for help with an approved reservation | US-22 | Pass | 7.8 s |
+| E2E-22-02 Only for my own approved or checked-in reservation | US-22 | Pass | 2.7 s |
+
+**Not automated: 14 of 25 scenarios.** They have not been run, so they have no E2E result. The rules behind them are tested at integration level:
+
+| Scenarios | Story | Covered below the UI by |
+|---|---|---|
+| E2E-MVP-02, E2E-MVP-03 | US-06 | `ReservationsEndpointTests` (`LAB_APPROVAL_REQUIRED`, `SLOT_UNAVAILABLE`) |
+| E2E-MVP-04 | US-02 | Role → 403 cases of the endpoint tests; the 403 page itself is checked by E2E-03-02 |
+| E2E-MVP-05 | US-12 | `ResourceSearchEndpointTests` |
+| E2E-MVP-06 | US-20 | `DayCancellationEndpointTests`, `NotificationsTests` |
+| E2E-05-01 … E2E-05-03 | US-05 | `UsageReportTests` |
+| E2E-16-01 … E2E-16-04 | US-16 | `MaintenanceEndpointTests` |
+| E2E-23-01, E2E-23-02 | US-23 | `EmailNotificationsTests` (one e-mail on approval; unreachable SMTP server does not undo the approval) |
+
+Main journey stability (NFR-REL-08): E2E-MVP-01 failed in two attempts of the `develop` run of `6d4f725` ([51433717260](https://github.com/bookademic-team/Bookademic/actions/runs/51433717260), 23 December), both times because of the test and not the application: the training hours of the setup would have crossed midnight (Istanbul), and a select list was still open (fixed in #170). Since then the E2E job has passed in all 7 completed `develop` runs, up to `dde35e1`.
+
+### 8.5 Static analysis (SonarQube Cloud)
+
+Result of the analysis of `cf392f5`, from the check runs on the commit. The findings and the technical-debt plan are in [technical-debt.md](quality/technical-debt.md).
+
+| Measure | [Backend](https://sonarcloud.io/dashboard?id=bookademic-team_Bookademic&branch=develop) | [Web](https://sonarcloud.io/dashboard?id=bookademic-team_Bookademic-web&branch=develop) |
+|---|---|---|
+| Quality gate | Passed | Passed |
+| New issues | 7 | 0 |
+| Security hotspots | 0 | 0 |
+| Coverage on new code | 93.5 % | Not measured |
+| Duplication on new code | 0.0 % | 0.0 % |
+
+### 8.6 NFR checks in the Final sprint
+
+The checks of table 7.5 ran again in this run and passed. New or changed:
+
+| NFR | Check | Result |
+|---|---|---|
+| NFR-SEC-06 | `HandoverCodeTests`, `HandoverEndpointTests`: only the hash is stored, single use, expiry, invalid after 5 wrong attempts | Pass |
+| NFR-SEC-07 | SonarQube quality gate, 0 security hotspots | Gate passed; vulnerabilities, see [technical-debt.md](quality/technical-debt.md) |
+| NFR-SEC-08 | `LoginRateLimitTests` | Pass |
+| NFR-REL-06 | `NotificationEmailTests` (retries after 5 s, 30 s and 2 min, then logged as an error), `EmailNotificationsTests` (unreachable SMTP server) | Pass |
+| NFR-REL-08 | E2E-MVP-01: 7 consecutive green runs on `develop`, no retries (8.4). 5xx responses are not counted by the test. | Pass (runs) |
+| NFR-USE-03 | Playwright: 403 page (E2E-03-02), wrong code (E2E-15-02), no free slot (E2E-21-02). The empty-list state is not automated (E2E-MVP-05). | Partly |
+| NFR-MAIN-01 | `Bookademic.Booking.Core` coverage ≥ 50 %: 96.5 % with all tests, 58.8 % with unit tests only | Pass |
+| NFR-MAIN-02 | Backend coverage ≥ 50 % | Pass (98.0 %) |
+| NFR-MAIN-04 | SonarQube quality gate, duplication on new code 0.0 % | Pass |
+| NFR-MAIN-05 | `dotnet format --verify-no-changes`, warnings as errors (#114), ESLint | Pass |
+| NFR-PRIV-02 | `CalendarEndpointTests.Another_students_bookings_are_never_returned`, `NotificationsTests.List_is_only_the_callers_newest_first_and_unreadOnly_filters` | Pass |
+
+No result is recorded in the repository for these checks of section 6: NFR-PERF-01 … 04 with k6 (the in-process check of NFR-PERF-01 in 7.5 still passes), NFR-PERF-05, NFR-PERF-06 and NFR-USE-04 (Lighthouse), NFR-SEC-02 (only the wrong-key case is tested, in `JwtTokenIssuerTests`), NFR-SEC-04 (marker password), NFR-REL-07, NFR-USE-01, NFR-USE-02, NFR-USE-05, NFR-MAIN-06 (Spectral), NFR-PORT-01 … 04, NFR-PORT-05 (only Chromium runs), NFR-PORT-06 and NFR-PRIV-04 (log assertion).
+
+### 8.7 Open points
+
+- **Intermittent failure in the conflict engine (US-07).** `ConcurrencyTests.Twenty_parallel_engine_calls_with_shifted_overlapping_intervals_leave_no_overlap` failed three times on `develop` in the Final sprint: in the CI runs of `ba52f86` ([51135261480](https://github.com/bookademic-team/Bookademic/actions/runs/51135261480)) and `5eead2d` ([51582592484](https://github.com/bookademic-team/Bookademic/actions/runs/51582592484)), and in the SonarQube run of `dde35e1` ([51632683753, attempt 1](https://github.com/bookademic-team/Bookademic/actions/runs/51632683753/attempts/1)), which passed when it was run again. All three logs show the same cause: PostgreSQL ends one of the parallel inserts with SQLSTATE `40P01` (deadlock detected), and `BookingEngine.CreateAsync` translates only `23P01` into `409 SLOT_UNAVAILABLE`. The rejected insert writes nothing, so there is no double booking, but the caller would get a 500 instead of a 409.
+- **Booking training hours in the web app (US-14, US-18).** At `cf392f5` the *Book appointment* page does not offer training hours, so a student cannot book a training there. E2E-MVP-01 did not find this because it books the training slot through the API. The demo rehearsal found it; the fix is PR #180.
+- **E2E runs shortly before midnight.** The setup project cannot create its training hours when they would cross midnight (Istanbul); the run has to be repeated after 00:00.
+- **E2E coverage.** 14 scenarios are not automated (8.4). E2E-23-02 needs a stopped `mailpit` container, so it needs its own CI job or a recorded manual check.
+- **Release commit.** The links and numbers of this section are updated from the CI run of the release commit before `v1.0.0` (#145).
