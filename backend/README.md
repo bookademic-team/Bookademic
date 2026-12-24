@@ -6,7 +6,7 @@ ASP.NET Core 10 modular monolith (ADR-0001). One API process with four modules: 
 |---|---|
 | Owner of the skeleton | Mürsel (Lead Software Architect) |
 | Sprint | Sprint 3 – MVP & CI/CD, release `v0.3.0-sprint3` |
-| Contract | [`docs/api/openapi.yaml`](../docs/api/openapi.yaml) v0.2.3, base path `/api/v1` |
+| Contract | [`docs/api/openapi.yaml`](../docs/api/openapi.yaml) v0.2.5, base path `/api/v1` |
 | Architecture | [C4](../docs/architecture/c4.md), [UML](../docs/architecture/uml.md), [ERD](../docs/architecture/database.md), [ADR-0001](../docs/adr/0001-tech-stack.md), [ADR-0002](../docs/adr/0002-authentication-with-jwt.md), [ADR-0003](../docs/adr/0003-notification-events-and-appointment-completion.md) |
 
 ## Run it
@@ -154,6 +154,7 @@ We do **not** use EF Core migrations. Every table is written by hand in PostgreS
 | identity | `000_create_schema.sql` | skeleton | Mürsel |
 | identity | `001_create_users.sql` | US-01 | Mehmet |
 | identity | `002_create_notifications.sql` | US-04 | Mehmet |
+| identity | `003_create_audit_log.sql` | US-03 | Mehmet |
 | booking | `001_create_booking_tables.sql` | skeleton | Mürsel |
 | booking | `002_add_no_show_status.sql` | ADR-0008 (no-show) | Mürsel |
 | booking | `003_…` and later | US-06, US-08, US-09, US-05 | Mürsel, Sıla (next free number) |
