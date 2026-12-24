@@ -20,6 +20,7 @@ builder.Services
     .AddApplicationPart(typeof(OfficeHoursModule).Assembly);
 builder.Services.AddBookademicProblemDetails();
 builder.Services.AddBookademicAuth();
+builder.Services.AddBookademicLoginRateLimit();   // ADR-0006
 builder.Services.AddBookademicPersistence();
 builder.Services.AddCors(o => o.AddPolicy("web", p => p
     .WithOrigins(builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? ["http://localhost:5173"])
@@ -45,6 +46,7 @@ if (app.Configuration.GetValue("Database:ApplySqlOnStartup", true))
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseCors("web");
+app.UseRateLimiter();   // after CORS, so the browser can also read a 429
 app.UseAuthentication();
 app.UseAuthorization();
 

@@ -185,6 +185,8 @@ jobs:
           cache-dependency-path: web/package-lock.json
 
       - name: Start the app (db, api, web, mailpit)
+        env:
+          LOGIN_PERMIT_LIMIT: 1000   # the tests log in more than 5 times a minute (ADR-0006)
         run: docker compose up --build --detach
 
       - name: Install Playwright

@@ -23,6 +23,7 @@ export const ERROR_MESSAGES = {
   DUPLICATE_SERIAL_NUMBER: 'A resource with this serial number already exists.',
   NOT_A_TRAINING_APPOINTMENT: 'Only a training appointment can be recorded as a completed training.',
   TRAINING_ALREADY_GRANTED: 'This student is already authorized for this device category.',
+  TOO_MANY_REQUESTS: 'Too many login attempts. Please try again in a minute.',
 };
 const FALLBACK_MESSAGE = 'Something went wrong. Please try again.';
 

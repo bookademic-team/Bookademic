@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Bookademic API
-  version: 0.2.5
+  version: 0.2.6
   summary: Shared booking core for office hours and laboratory resources.
   description: |
     API-first contract for Bookademic (SENG 321; created in Sprint 1, updated in Sprint 2).
@@ -90,6 +90,9 @@ paths:
       tags: [M1 Identity]
       operationId: login
       summary: Log in and receive a JWT access token
+      description: |
+        At most 5 attempts per minute from one IP address, successful ones included; the next one gets
+        `429 TOO_MANY_REQUESTS` (v0.2.6, ADR-0006).
       x-story: [US-02]
       x-priority: must
       security: []
@@ -106,6 +109,7 @@ paths:
               schema: { $ref: '#/components/schemas/TokenResponse' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /users/me:
     get:
@@ -1234,6 +1238,20 @@ components:
             status: 409
             code: INVALID_STATE_TRANSITION
             detail: Only PENDING reservations can be approved.
+    TooManyRequests:
+      description: Too many attempts from this IP address
+      headers:
+        Retry-After:
+          description: Seconds to wait before the next attempt
+          schema: { type: integer }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          example:
+            title: Too Many Requests
+            status: 429
+            code: TOO_MANY_REQUESTS
+            detail: Too many login attempts. Try again in a minute.
 
   schemas:
     # ---------- errors
@@ -1260,6 +1278,7 @@ components:
         - TRAINING_ALREADY_GRANTED
         - INVALID_HANDOVER_CODE
         - NO_AVAILABLE_SLOT
+        - TOO_MANY_REQUESTS
     Problem:
       type: object
       description: RFC 9457 problem details with a Bookademic error code.

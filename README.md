@@ -188,7 +188,7 @@ The test strategy, levels and quality gates are described in the [Test Plan](doc
 | [System Vision & Boundary](docs/sprint1/vision.md) | Scope, context diagram, constraints, actors and use cases | Melih |
 | [Product Backlog](docs/sprint1/backlog.md) | Epics, user stories, acceptance criteria, estimates, owners | Melih |
 | [Student Survey](docs/sprint1/survey.md) | Primary-evidence survey and analysis plan | Melih |
-| [OpenAPI Contract](docs/api/openapi.yaml) | API-first contract (v0.2.5: `GET /admin/users` for the role screen, US-03) | Mürsel |
+| [OpenAPI Contract](docs/api/openapi.yaml) | API-first contract (v0.2.6: `429` for `POST /auth/login`, ADR-0006; v0.2.5: `GET /admin/users`, US-03) | Mürsel |
 | [Story ↔ API Mapping](docs/api/story-mapping.md) | Traceability from backlog stories to API operations | Mürsel |
 | [ADR-0001 Tech Stack](docs/adr/0001-tech-stack.md) | Architecture and technology decisions | Mürsel |
 | [Test Plan](docs/test-plan.md) | Test strategy, levels, coverage goals, quality gates | Mirac |
@@ -225,7 +225,7 @@ The test strategy, levels and quality gates are described in the [Test Plan](doc
 | [CI Workflow](.github/workflows/ci.yml) | GitHub Actions build, tests and 50 % coverage gate (EN-04) | Mehmet |
 | [ADR-0004 Shared Transaction](docs/adr/0004-shared-transaction-across-modules.md) | One transaction across module DbContexts (unit of work), events after commit, advisory locks | Mürsel |
 | [ADR-0005 No-Show Lab Reservations](docs/adr/0005-no-show-lab-reservations.md) | Superseded by ADR-0008 (no-show recorded as `COMPLETED` with a history reason) | Mürsel |
-| [ADR-0006 Login Throttling](docs/adr/0006-login-rate-limiting.md) | 5 login attempts per minute per IP, then 429 (design; implemented in the Final) | Mürsel |
+| [ADR-0006 Login Throttling](docs/adr/0006-login-rate-limiting.md) | 5 login attempts per minute per IP, then 429 | Mürsel |
 | [ADR-0007 SQL Schema Files](docs/adr/0007-hand-written-sql-schema-files.md) | Hand-written PostgreSQL files with checksums instead of EF Core migrations | Mürsel |
 | [ADR-0008 No-Show Status](docs/adr/0008-no-show-status.md) | Separate final status `NO_SHOW` for approved lab reservations that are never picked up (replaces ADR-0005) | Mürsel |
 | [Sprint 3 Test Report](docs/test-plan.md#7-sprint-3-test-report) | Test runs, coverage per module (unit + integration and unit only), results per story, concurrency test, NFR checks | Mirac |
