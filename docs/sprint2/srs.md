@@ -434,7 +434,7 @@ Additional data rules:
 
 ### 6.2 Software interfaces (REST API)
 
-- The REST API is specified in [`openapi.yaml`](../api/openapi.yaml) (OpenAPI 3.1, v0.2.6, which includes the C1, C5 and C7–C10 rules): 36 operations, every one linked to a story by `x-story` ([story mapping](../api/story-mapping.md)).
+- The REST API is specified in [`openapi.yaml`](../api/openapi.yaml) (OpenAPI 3.1, v0.2.6, which includes the C1, C5, C7 and C8 rules and the maintenance `409` of C10): 36 operations, every one linked to a story by `x-story` ([story mapping](../api/story-mapping.md)).
 - JSON over HTTP, base path `/api/v1`, JWT Bearer authentication.
 - Errors: `application/problem+json` (RFC 9457) with `title`, `status`, `code`, `detail` and optional field `errors`.
 - During frontend development the contract is served by the Prism mock server.
