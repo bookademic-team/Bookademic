@@ -98,7 +98,8 @@ public sealed class OfficeHourService(OfficeHoursDbContext db, IBookingEngine bo
         var now = clock.GetUtcNow();
         return slots
             .Select(s => new SlotDto(s.Id, s.ScheduleId, s.HostId, s.Type, s.StartsAt, s.EndsAt,
-                Available: IsAvailable(s.StartsAt, s.CancelledAt, busy.Contains(s.Id), now)))
+                Available: IsAvailable(s.StartsAt, s.CancelledAt, busy.Contains(s.Id), now),
+                Cancelled: s.CancelledAt is not null))
             .Where(s => !onlyAvailable || s.Available)
             .ToList();
     }

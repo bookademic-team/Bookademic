@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Bookademic API
-  version: 0.2.6
+  version: 0.2.7
   summary: Shared booking core for office hours and laboratory resources.
   description: |
     API-first contract for Bookademic (SENG 321; created in Sprint 1, updated in Sprint 2).
@@ -1563,7 +1563,7 @@ components:
             active: { type: boolean }
     Slot:
       type: object
-      required: [id, scheduleId, hostId, type, startsAt, endsAt, available]
+      required: [id, scheduleId, hostId, type, startsAt, endsAt, available, cancelled]
       properties:
         id: { type: string, example: SLT-2026-11-17-1030-USR-0007 }
         scheduleId: { type: string }
@@ -1572,6 +1572,7 @@ components:
         startsAt: { type: string, format: date-time }
         endsAt: { type: string, format: date-time }
         available: { type: boolean }
+        cancelled: { type: boolean, description: 'The day of this slot was cancelled (US-20); added in v0.2.7' }
     NewAppointment:
       type: object
       required: [slotId, topic]
