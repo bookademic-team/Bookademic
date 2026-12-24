@@ -56,7 +56,12 @@ public class IncomingAppointmentsEndpointTests(ApiFactory api)
         var host = ClientAs(role, hostId);
         var created = await host.PostAsJsonAsync("/api/v1/office-hours", new
         {
-            type, dayOfWeek = day, startTime = start, endTime = end, slotMinutes = 30, location = "B-204",
+            type,
+            dayOfWeek = day,
+            startTime = start,
+            endTime = end,
+            slotMinutes = 30,
+            location = "B-204",
             deviceCategory = type == "TRAINING" ? "Oscilloscope" : null
         });
         created.StatusCode.ShouldBe(HttpStatusCode.Created);
@@ -90,7 +95,7 @@ public class IncomingAppointmentsEndpointTests(ApiFactory api)
         var late = await BookAsync(slots[2], "Late topic: help with the final project.");
         var early = await BookAsync(slots[0], "Early topic: questions about midterm grading.");
 
-        var list = await ClientAs(Roles.Instructor, hostId).GetFromJsonAsync<JsonElement[]>($"/api/v1/appointments/incoming?date={date}");
+        var list = await ClientAs(Roles.Instructor, hostId).GetFromJsonAsync<JsonElement[]>($"/api/v1/appointments/incoming?date={date}") ?? [];
 
         list!.Select(IdOf).ShouldBe([early, late]);
         list[0].GetProperty("topic").GetString().ShouldBe("Early topic: questions about midterm grading.");
@@ -146,7 +151,7 @@ public class IncomingAppointmentsEndpointTests(ApiFactory api)
                 $"UPDATE office_hours.slots SET cancelled_at = now(), cancel_reason = 'Faculty meeting' WHERE id = {slotId}");
         }
 
-        var list = await ClientAs(Roles.Instructor, hostId).GetFromJsonAsync<JsonElement[]>($"/api/v1/appointments/incoming?date={date}");
+        var list = await ClientAs(Roles.Instructor, hostId).GetFromJsonAsync<JsonElement[]>($"/api/v1/appointments/incoming?date={date}") ?? [];
 
         list!.Select(IdOf).ShouldBe([cancelled, dayCancelled, active]);
         list.Select(a => a.GetProperty("status").GetString()).ShouldBe(["CANCELLED", "CANCELLED", "APPROVED"]);
@@ -163,7 +168,7 @@ public class IncomingAppointmentsEndpointTests(ApiFactory api)
         var second = await BookAsync(training.First(s => IstanbulDate(s) == date));
 
         var list = await ClientAs(Roles.ResearchAssistant, assistantId)
-            .GetFromJsonAsync<JsonElement[]>($"/api/v1/appointments/incoming?date={date}");
+            .GetFromJsonAsync<JsonElement[]>($"/api/v1/appointments/incoming?date={date}") ?? [];
 
         list!.Select(IdOf).ShouldBe([first, second]);
         list.Select(a => a.GetProperty("scheduleType").GetString()).ShouldBe(["SUPPORT", "TRAINING"]);

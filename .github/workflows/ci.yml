@@ -3,6 +3,7 @@
 # from the unit and integration tests together (architecture tests run but are not counted).
 # The unit-only number is shown separately in the run summary (informational, not a gate).
 # Coverage excludes Bookademic.Api and *.Contracts (see .github/coverlet.runsettings).
+# Code style (#114): TreatWarningsAsErrors and `dotnet format --verify-no-changes` against backend/.editorconfig.
 # Web: npm ci + lint + build.
 # E2E (#139): Playwright in web/e2e against `docker compose up --build`; the HTML report is kept as an artifact.
 name: CI
@@ -62,6 +63,12 @@ jobs:
       - name: Build
         if: steps.detect.outputs.present == 'true'
         run: dotnet build --configuration Release --no-restore
+
+      # #114: warnings are errors (Directory.Build.props) and the code must match backend/.editorconfig.
+      # Fix locally with:  cd backend && dotnet format Bookademic.sln
+      - name: Code style (dotnet format)
+        if: steps.detect.outputs.present == 'true'
+        run: dotnet format Bookademic.sln --verify-no-changes --no-restore --verbosity minimal
 
       # Unit and integration tests count towards the coverage gate.
       # Integration tests use Testcontainers; Docker is available on ubuntu-latest runners.

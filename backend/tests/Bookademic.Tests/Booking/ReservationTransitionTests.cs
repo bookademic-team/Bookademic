@@ -49,18 +49,18 @@ public class ReservationTransitionTests
         var checkedPairs = 0;
 
         foreach (var from in Enum.GetValues<ReservationStatus>())
-        foreach (var to in Enum.GetValues<ReservationStatus>())
-        {
-            if (allowed.Contains((from, to))) continue;
-            var r = InStatus(from);
+            foreach (var to in Enum.GetValues<ReservationStatus>())
+            {
+                if (allowed.Contains((from, to))) continue;
+                var r = InStatus(from);
 
-            var ex = Should.Throw<DomainException>(() => r.MoveTo(to, Guid.NewGuid(), null));
+                var ex = Should.Throw<DomainException>(() => r.MoveTo(to, Guid.NewGuid(), null));
 
-            ex.Status.ShouldBe(409);
-            ex.Code.ShouldBe(ErrorCodes.InvalidStateTransition);
-            r.Status.ShouldBe(from);
-            checkedPairs++;
-        }
+                ex.Status.ShouldBe(409);
+                ex.Code.ShouldBe(ErrorCodes.InvalidStateTransition);
+                r.Status.ShouldBe(from);
+                checkedPairs++;
+            }
 
         checkedPairs.ShouldBe(7 * 7 - 8);
     }

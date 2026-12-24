@@ -24,7 +24,9 @@ public class NotificationEmailTests
     {
         var o = new SmtpOptions
         {
-            Host = "mailpit", Port = 1025, AppUrl = "http://localhost:5173/",
+            Host = "mailpit",
+            Port = 1025,
+            AppUrl = "http://localhost:5173/",
             RetryDelays = [TimeSpan.Zero, TimeSpan.Zero, TimeSpan.Zero]
         };
         change?.Invoke(o);

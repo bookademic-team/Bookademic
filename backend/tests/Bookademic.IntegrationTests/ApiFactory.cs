@@ -1,7 +1,7 @@
 using System.Net.Http.Headers;
 using System.Text;
-using Microsoft.AspNetCore.Hosting;
 using Bookademic.SharedKernel.Events;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -19,11 +19,11 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     public const string SigningKey = "integration-test-signing-key-0123456789abcdef";
 
-   private readonly PostgreSqlContainer _db = new PostgreSqlBuilder("postgres:17-alpine")
-        .WithDatabase("bookademic")
-        .WithUsername("bookademic")
-        .WithPassword("bookademic")
-        .Build();
+    private readonly PostgreSqlContainer _db = new PostgreSqlBuilder("postgres:17-alpine")
+         .WithDatabase("bookademic")
+         .WithUsername("bookademic")
+         .WithPassword("bookademic")
+         .Build();
 
     public string ConnectionString => _db.GetConnectionString();
 
