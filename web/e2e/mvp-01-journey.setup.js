@@ -36,18 +36,28 @@ async function bookNearTraining(assistant, student, category, location) {
   return student.post('/appointments', { slotId: slot.id, topic: `E2E training for ${category}` });
 }
 
-/** Fills the "Define a weekly hour" form of *My office hours* and saves it. */
+/** Opens the "Add weekly hour" panel of *My office hours*, fills it and saves it. */
 async function addWeeklyHours(page, { type, day, start, end, location, category }) {
-  const form = card(page, 'Define a weekly hour');
+  await page.getByRole('button', { name: 'Add weekly hour' }).click();
+  const panel = page.getByRole('dialog', { name: 'Add weekly hour' });
+  const option = (name) => panel.locator('.ant-segmented-item').filter({ hasText: name });
   const weekday = weekdayOf(day);
-  if (type) await choose(page, form.getByLabel('Type'), type);
-  await choose(page, form.getByLabel('Day'), weekday[0] + weekday.slice(1).toLowerCase());
-  await pick(form.getByLabel('Start'), hhmm(start));
-  await pick(form.getByLabel('End'), hhmm(end));
-  await form.getByLabel('Location').fill(location);
-  if (category) await form.getByLabel('Device category').fill(category);
-  await form.getByRole('button', { name: 'Save' }).click();
+  if (type) await option(type).click();
+  await option(weekday[0] + weekday.slice(1, 3).toLowerCase()).click();
+  await pick(panel.getByLabel('Start'), hhmm(start));
+  await pick(panel.getByLabel('End'), hhmm(end));
+  await panel.getByLabel('Location').fill(location);
+  if (category) await panel.getByLabel('Device category').fill(category);
+  await panel.getByRole('button', { name: 'Save' }).click();
+  await expect(panel).toBeHidden();
 }
+
+/** The weekly hours in the week view on the weekday of `day` that contain every one of the texts. */
+const weekHours = (page, day, ...texts) => {
+  const weekday = weekdayOf(day);
+  const column = page.getByRole('region', { name: weekday[0] + weekday.slice(1).toLowerCase() });
+  return texts.reduce((found, hasText) => found.filter({ hasText }), column.locator('.oh-block'));
+};
 
 test('E2E-MVP-01 – From office hour to an approved lab reservation', async ({ browser, request }) => {
   const category = process.env.E2E_RUN_CATEGORY;
@@ -77,7 +87,7 @@ test('E2E-MVP-01 – From office hour to an approved lab reservation', async ({ 
     await openMenu(instructor, 'My office hours');
     await addWeeklyHours(instructor, { day: office.day, start: office.start, end: office.start + 2 * SLOT, location: room });
     await expect(instructor.getByText('Office hour saved. 2 slots per week were generated.')).toBeVisible();
-    await expect(rows(card(instructor, 'Defined hours'), room)).toHaveCount(1);
+    await expect(weekHours(instructor, office.day, room)).toHaveCount(1);
   });
 
   await test.step('1b (US-17): Assistant adds weekly training hours on a future weekday', async () => {
@@ -86,7 +96,7 @@ test('E2E-MVP-01 – From office hour to an approved lab reservation', async ({ 
     await openMenu(assistant, 'My office hours');
     await addWeeklyHours(assistant, { type: 'Training hour', day, start, end: start + 2 * SLOT, location: lab, category });
     await expect(assistant.getByText('Training hour saved. 2 slots per week were generated.')).toBeVisible();
-    await expect(rows(card(assistant, 'Defined hours'), category, time)).toHaveCount(1);
+    await expect(weekHours(assistant, day, category, time)).toHaveCount(1);
   });
 
   await test.step('2 (US-18): Student books an office-hour appointment', async () => {

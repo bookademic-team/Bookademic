@@ -116,6 +116,7 @@ Alternative flows: SCR-09 ⇢ SCR-02 (secretary cancellation) · SCR-07 / SCR-02
 
 ### SCR-03 — Office Hours Management (Instructor, Research Assistant)
 
+- **Week view (`GET /office-hours?hostId=`):** one column per weekday with the host's own hours; Saturday and Sunday appear only when they have hours. "Add weekly hour" opens the form in a side panel.
 - **Form (`POST /office-hours`):** `type` (OFFICE_HOUR / SUPPORT / TRAINING), `dayOfWeek`, `startTime`, `endTime`, `slotMinutes`, `location`; choosing TRAINING makes `deviceCategory` mandatory.
 - **Preview:** the slots the system will generate are listed before saving (calculated in the frontend, no API call).
 - **Error:** `SCHEDULE_OVERLAP` (409) → "This time range overlaps with one of your existing office hours."
