@@ -36,7 +36,12 @@ public class RedirectEndpointTests(ApiFactory api)
         var host = api.CreateClientAs(role, hostId);
         var created = await host.PostAsJsonAsync("/api/v1/office-hours", new
         {
-            type, dayOfWeek = "WEDNESDAY", startTime = "10:00", endTime = "11:00", slotMinutes = 20, location
+            type,
+            dayOfWeek = "WEDNESDAY",
+            startTime = "10:00",
+            endTime = "11:00",
+            slotMinutes = 20,
+            location
         });
         created.StatusCode.ShouldBe(HttpStatusCode.Created);
         var from = DateTimeOffset.UtcNow.AddDays(2);

@@ -1,6 +1,6 @@
 import {
   BarChartOutlined, BellOutlined, BookOutlined, CalendarOutlined, CheckCircleOutlined, ExperimentOutlined, HomeOutlined,
-  InboxOutlined, ReadOutlined, ScheduleOutlined, StopOutlined, ToolOutlined, UnorderedListOutlined,
+  InboxOutlined, ReadOutlined, ScheduleOutlined, StopOutlined, TeamOutlined, ToolOutlined, UnorderedListOutlined,
 } from '@ant-design/icons';
 import { ROLES, STAFF } from '../auth/roles';
 
@@ -23,4 +23,5 @@ export const MENU = [
   { key: '/office-hours/today', label: "Today's appointments", icon: <UnorderedListOutlined />, roles: STAFF },
   { key: '/office-hours/cancellations', label: 'Office hour cancellations', icon: <StopOutlined />, roles: [SECRETARY, ADMIN] },
   { key: '/reports/usage', label: 'Usage report', icon: <BarChartOutlined />, roles: [SECRETARY, ADMIN] },
+  { key: '/admin/users', label: 'Users and roles', icon: <TeamOutlined />, roles: [ADMIN] },
 ];

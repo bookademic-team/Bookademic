@@ -30,6 +30,9 @@ public static class IdentityModule
         services.AddSingleton<JwtTokenIssuer>();
         services.AddScoped<LoginService>();
 
+        // US-03 admin assigns roles, every change in identity.audit_log
+        services.AddScoped<RoleAssignmentService>();
+
         // US-05 usage report, GET /reports/usage (FR-M1-09); reads M2, M3 and M4 through their contracts
         services.AddScoped<UsageReportService>();
 

@@ -29,6 +29,9 @@ public sealed class User
 
     public void SetPasswordHash(string hash) => PasswordHash = hash;
 
+    /// <summary>US-03: an admin gives this account another role. The caller checks that the role is one of <see cref="Roles.All"/>.</summary>
+    public void ChangeRole(string role) => Role = role;
+
     /// <summary>E-mails are stored trimmed and in lower case (CHECK ck_users_email_lower, UNIQUE on lower(email)).</summary>
     public static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();
 }

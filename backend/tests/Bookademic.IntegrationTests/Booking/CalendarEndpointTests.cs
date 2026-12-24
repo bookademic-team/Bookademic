@@ -78,7 +78,7 @@ public class CalendarEndpointTests(ApiFactory api)
         var officeHour = await AppointmentAsync(student, Monday.AddHours(10), ScheduleType.OFFICE_HOUR);
         var training = await AppointmentAsync(student, Monday.AddDays(1).AddHours(11), ScheduleType.TRAINING, "Oscilloscope");
 
-        var entries = await api.CreateClientAs(Roles.Student, student).GetFromJsonAsync<JsonElement[]>(Week);
+        var entries = await api.CreateClientAs(Roles.Student, student).GetFromJsonAsync<JsonElement[]>(Week) ?? [];
 
         entries!.Select(e => e.GetProperty("reservationId").GetGuid()).ShouldBe([officeHour, training, lab]);
 

@@ -2,13 +2,13 @@
 
 This table is generated from the `x-story` fields in `docs/api/openapi.yaml`. When the contract changes, the table is regenerated; it is not edited by hand.
 
-Contract version: 0.2.6 · 35 operations · 21 stories mapped to endpoints.
+Contract version: 0.2.6 · 36 operations · 21 stories mapped to endpoints.
 
 | Story | Title | Priority | Owner | Operations (response codes) |
 |---|---|---|---|---|
 | US-01 | Register with school e-mail | Must | Mehmet | `POST /auth/register` (registerStudent; 201, 400, 409) |
 | US-02 | Log in and role-based access | Must | Mehmet | `POST /auth/login` (login; 200, 400, 401, 429)<br>`GET /users/me` (getCurrentUser; 200, 401) |
-| US-03 | Assign roles to staff | Should | Mehmet | `PUT /admin/users/{userId}/role` (assignUserRole; 200, 400, 401, 403, 404) |
+| US-03 | Assign roles to staff | Should | Mehmet | `GET /admin/users` (listUsers; 200, 401, 403)<br>`PUT /admin/users/{userId}/role` (assignUserRole; 200, 400, 401, 403, 404) |
 | US-04 | In-app notifications | Must | Mehmet | `GET /notifications` (listMyNotifications; 200, 401) |
 | US-05 | Usage report | Should | Sıla | `GET /reports/usage` (getUsageReport; 200, 400, 401, 403) |
 | US-06 | Reserve a lab device | Must | Mürsel | `POST /reservations` (createReservation; 201, 400, 401, 403, 404, 409)<br>`GET /reservations/{reservationId}` (getReservation; 200, 401, 403, 404) |

@@ -17,10 +17,10 @@ public class EligibilityMatrixTests
     {
         var data = new TheoryData<bool, ResourceStatus, bool, bool>();
         foreach (var exists in new[] { true, false })
-        foreach (var status in new[] { ResourceStatus.AVAILABLE, ResourceStatus.MAINTENANCE })
-        foreach (var approval in new[] { true, false })
-        foreach (var training in new[] { true, false })
-            data.Add(exists, status, approval, training);
+            foreach (var status in new[] { ResourceStatus.AVAILABLE, ResourceStatus.MAINTENANCE })
+                foreach (var approval in new[] { true, false })
+                    foreach (var training in new[] { true, false })
+                        data.Add(exists, status, approval, training);
         return data; // 2 × 2 × 2 × 2 = 16 cases
     }
 

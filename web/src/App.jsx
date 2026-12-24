@@ -19,6 +19,7 @@ import RegisterPage from './pages/RegisterPage';
 import TodayAppointmentsPage from './pages/TodayAppointmentsPage';
 import ResourceManagementPage from './pages/ResourceManagementPage';
 import TrainingsPage from './pages/TrainingsPage';
+import UserRolesPage from './pages/UserRolesPage';
 import UsageReportPage from './pages/UsageReportPage';
 import ProtectedRoute from './routes/ProtectedRoute';
 
@@ -45,6 +46,7 @@ export default function App() {
         <Route path="office-hours/book" element={guard(<BookAppointmentPage />, [STUDENT])} />
         <Route path="office-hours/today" element={guard(<TodayAppointmentsPage />, STAFF)} />
         <Route path="office-hours/cancellations" element={guard(<CancelOfficeHourDayPage />, [SECRETARY, ADMIN])} />
+        <Route path="admin/users" element={guard(<UserRolesPage />, [ADMIN])} />
         <Route path="reports/usage" element={guard(<UsageReportPage />, [SECRETARY, ADMIN])} />
       </Route>
       <Route path="*" element={<NotFoundPage />} />

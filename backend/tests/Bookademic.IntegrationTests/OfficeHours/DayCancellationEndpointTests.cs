@@ -85,7 +85,12 @@ public class DayCancellationEndpointTests(ApiFactory api)
         var host = ClientAs(Roles.Instructor, hostId);
         var created = await host.PostAsJsonAsync("/api/v1/office-hours", new
         {
-            type = "OFFICE_HOUR", dayOfWeek = day, startTime = "10:00", endTime = "12:00", slotMinutes = 30, location = "B-204"
+            type = "OFFICE_HOUR",
+            dayOfWeek = day,
+            startTime = "10:00",
+            endTime = "12:00",
+            slotMinutes = 30,
+            location = "B-204"
         });
         created.StatusCode.ShouldBe(HttpStatusCode.Created);
         var id = IdOf(await created.Content.ReadFromJsonAsync<JsonElement>());

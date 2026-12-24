@@ -23,8 +23,13 @@ public class OfficeHourServiceTests
         string end = "16:00", int minutes = 30, string? deviceCategory = null) =>
         new()
         {
-            Type = type, DayOfWeek = Weekday.THURSDAY, StartTime = start, EndTime = end, SlotMinutes = minutes,
-            Location = "A-101", DeviceCategory = deviceCategory
+            Type = type,
+            DayOfWeek = Weekday.THURSDAY,
+            StartTime = start,
+            EndTime = end,
+            SlotMinutes = minutes,
+            Location = "A-101",
+            DeviceCategory = deviceCategory
         };
 
     // ---- POST /office-hours: checks before the transaction -----------------------------------------
