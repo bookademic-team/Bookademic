@@ -168,10 +168,11 @@ public class DayCancellationEndpointTests(ApiFactory api)
         var from = StartOf(day[0]).AddHours(-1);
         (await host.GetFromJsonAsync<JsonElement[]>(
                 $"/api/v1/office-hours/{scheduleId}/slots?from={Q(from)}&to={Q(from.AddHours(4))}&onlyAvailable=false"))!
-            .ShouldAllBe(s => !s.GetProperty("available").GetBoolean());
-        (await host.GetFromJsonAsync<JsonElement[]>(
-                $"/api/v1/office-hours/{scheduleId}/slots?from={Q(from.AddDays(7))}&to={Q(from.AddDays(7).AddHours(4))}"))!
-            .Length.ShouldBe(4);
+            .ShouldAllBe(s => !s.GetProperty("available").GetBoolean() && s.GetProperty("cancelled").GetBoolean());
+        var nextWeek = (await host.GetFromJsonAsync<JsonElement[]>(
+            $"/api/v1/office-hours/{scheduleId}/slots?from={Q(from.AddDays(7))}&to={Q(from.AddDays(7).AddHours(4))}"))!;
+        nextWeek.Length.ShouldBe(4);
+        nextWeek.ShouldAllBe(s => !s.GetProperty("cancelled").GetBoolean());
     }
 
     [Fact]

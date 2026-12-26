@@ -45,7 +45,7 @@ public sealed record OfficeHourScheduleDto(
             s.SlotMinutes, s.Location, s.DeviceCategory, s.Active);
 }
 
-/// <summary>OpenAPI Slot. Available = not cancelled and no active reservation in M2.</summary>
+/// <summary>OpenAPI Slot. Available = not cancelled and no active reservation in M2. Cancelled = its day was cancelled (US-20).</summary>
 public sealed record SlotDto(
     Guid Id,
     Guid ScheduleId,
@@ -53,4 +53,5 @@ public sealed record SlotDto(
     ScheduleType Type,
     DateTimeOffset StartsAt,
     DateTimeOffset EndsAt,
-    bool Available);
+    bool Available,
+    bool Cancelled);

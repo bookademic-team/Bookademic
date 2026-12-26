@@ -35,7 +35,7 @@ async function studentHome() {
   return {
     cards: [
       { title: 'Next 14 days', value: count(next), to: '/calendar' },
-      { title: 'Waiting for approval', value: count(next, (e) => e.status === 'PENDING'), to: '/my-reservations' },
+      { title: 'Waiting for approval (14 days)', value: count(next, (e) => e.status === 'PENDING'), to: '/my-reservations' },
       { title: 'Active lab approvals', value: count(approvals), to: '/lab' },
       unreadCard(unread),
     ],
@@ -99,6 +99,15 @@ async function staffHome(user) {
   };
 }
 
+/** True when the day cancellation (US-20) cancelled today's slots of this weekly hour. A failed call counts as not cancelled. */
+async function isCancelledToday(schedule) {
+  const start = dayjs().startOf('day');
+  const range = `from=${encodeURIComponent(start.toISOString())}&to=${encodeURIComponent(start.add(1, 'day').toISOString())}`;
+  // "some": slots that had already started when the day was cancelled are not marked.
+  const slots = await get(`/office-hours/${schedule.id}/slots?${range}&onlyAvailable=false`);
+  return slots?.some((s) => s.cancelled) ?? false;
+}
+
 async function officeHome(user) {
   const isAdmin = user.role === ROLES.ADMIN;
   const [hours, pending, resources, unread] = await Promise.all([
@@ -109,10 +118,12 @@ async function officeHome(user) {
   ]);
   const today = dayjs().format('dddd').toUpperCase();
   const active = hours?.filter((h) => h.active);
-  const todays = active?.filter((h) => h.dayOfWeek === today).sort((a, b) => a.startTime.localeCompare(b.startTime));
+  const planned = active?.filter((h) => h.dayOfWeek === today).sort((a, b) => a.startTime.localeCompare(b.startTime));
+  const cancelled = await Promise.all((planned ?? []).map(isCancelledToday));
+  const todays = planned?.filter((_, i) => !cancelled[i]);
   const requests = requestsWaiting(pending, resources);
   const maintenance = {
-    title: 'Devices in maintenance', value: count(resources, (r) => r.status === 'MAINTENANCE'), to: '/resources/manage',
+    title: 'In maintenance', value: count(resources, (r) => r.status === 'MAINTENANCE'), to: '/resources/manage',
   };
   const hoursList = {
     title: 'Hours today',
