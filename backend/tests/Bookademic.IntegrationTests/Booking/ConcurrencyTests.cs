@@ -183,30 +183,51 @@ public class ConcurrencyTests(ApiFactory api)
     public async Task A_deadlock_between_parallel_inserts_is_409_too()
     {
         // Which request PostgreSQL cancels in a real deadlock depends on timing, so the error is raised here on purpose.
+        // EF Core with Npgsql puts two exceptions around the PostgresException of SQLSTATE 40P01.
         var resourceId = await _data.NewResourceAsync();
-        var options = new DbContextOptionsBuilder<BookingDbContext>()
-            .UseNpgsql(api.ConnectionString)
-            .AddInterceptors(new DeadlockOnSave())
-            .Options;
-        await using var db = new BookingDbContext(options);
-        await using var scope = api.CreateScope();
-        var engine = new BookingEngine(db, [], scope.ServiceProvider.GetRequiredService<IEventPublisher>(), TimeProvider.System);
+        var deadlock = new InvalidOperationException("transient failure",
+            new DbUpdateException("save failed", DatabaseError(PostgresErrorCodes.DeadlockDetected)));
 
-        var ex = await Should.ThrowAsync<DomainException>(() =>
-            engine.CreateAsync(BookingTestData.LabRequest(resourceId, Guid.NewGuid(), Ten, Ten.AddHours(1))));
+        var ex = await Should.ThrowAsync<DomainException>(() => CreateWithFailingSaveAsync(resourceId, deadlock));
 
         ex.Status.ShouldBe(409);
         ex.Code.ShouldBe(ErrorCodes.SlotUnavailable);
         (await _data.CountReservationsAsync(resourceId)).ShouldBe(0);
     }
 
-    /// <summary>Fails like EF Core with Npgsql after SQLSTATE 40P01: two exceptions around the PostgresException.</summary>
-    private sealed class DeadlockOnSave : SaveChangesInterceptor
+    [Fact]
+    public async Task Other_errors_while_saving_are_not_reported_as_a_taken_slot()
+    {
+        var resourceId = await _data.NewResourceAsync();
+        var otherDatabaseError = new DbUpdateException("save failed", DatabaseError(PostgresErrorCodes.NotNullViolation));
+        var noDatabaseError = new DbUpdateException("save failed");
+
+        (await Should.ThrowAsync<DbUpdateException>(() => CreateWithFailingSaveAsync(resourceId, otherDatabaseError)))
+            .ShouldBeSameAs(otherDatabaseError);
+        (await Should.ThrowAsync<DbUpdateException>(() => CreateWithFailingSaveAsync(resourceId, noDatabaseError)))
+            .ShouldBeSameAs(noDatabaseError);
+    }
+
+    private static PostgresException DatabaseError(string sqlState) => new("test error", "ERROR", "ERROR", sqlState);
+
+    /// <summary>Creates a reservation with an engine whose SaveChanges always fails with <paramref name="error"/>.</summary>
+    private async Task CreateWithFailingSaveAsync(Guid resourceId, Exception error)
+    {
+        var options = new DbContextOptionsBuilder<BookingDbContext>()
+            .UseNpgsql(api.ConnectionString)
+            .AddInterceptors(new FailingSave(error))
+            .Options;
+        await using var db = new BookingDbContext(options);
+        await using var scope = api.CreateScope();
+        var engine = new BookingEngine(db, [], scope.ServiceProvider.GetRequiredService<IEventPublisher>(), TimeProvider.System);
+
+        await engine.CreateAsync(BookingTestData.LabRequest(resourceId, Guid.NewGuid(), Ten, Ten.AddHours(1)));
+    }
+
+    private sealed class FailingSave(Exception error) : SaveChangesInterceptor
     {
         public override ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData,
-            InterceptionResult<int> result, CancellationToken cancellationToken = default) =>
-            throw new InvalidOperationException("transient failure", new DbUpdateException("save failed",
-                new PostgresException("deadlock detected", "ERROR", "ERROR", PostgresErrorCodes.DeadlockDetected)));
+            InterceptionResult<int> result, CancellationToken cancellationToken = default) => throw error;
     }
 
     // ---- C4–C5: NFR-REL-01, 20 parallel requests ------------------------------------------------------
