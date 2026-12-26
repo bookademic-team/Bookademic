@@ -247,6 +247,7 @@ Acceptance criterion: two concurrent requests for the same interval → exactly 
 |---|---|---|
 | `Insert_blocked_by_an_uncommitted_overlap_gets_409_from_the_constraint` | Another transaction holds an uncommitted overlapping row. The engine's first check cannot see it, its INSERT waits on the `EXCLUDE` constraint, and after the other transaction commits it fails with SQLSTATE `23P01` → `409 SLOT_UNAVAILABLE`. The test waits until PostgreSQL reports the engine as blocked, so the 409 can only come from the constraint. | Pass |
 | `Insert_waits_and_succeeds_when_the_overlapping_transaction_rolls_back` | Same set-up, the other transaction rolls back → the waiting INSERT succeeds. | Pass |
+| `A_deadlock_between_parallel_inserts_is_409_too` | Parallel overlapping inserts can wait for each other. PostgreSQL then cancels one with `40P01`; the engine returns the same `409 SLOT_UNAVAILABLE`, not a 500. | Added in Sprint 4 |
 | `After_a_23P01_the_same_scope_can_create_another_reservation` | The engine stays usable after a constraint violation. | Pass |
 | `Twenty_parallel_POSTs_for_the_same_interval_give_one_201_and_nineteen_409` | 20 students with valid approvals send `POST /api/v1/reservations` for the same device and interval at the same moment → exactly 1 × `201`, 19 × `409 SLOT_UNAVAILABLE`; an SQL check finds no overlapping active rows. | Pass |
 | `Twenty_parallel_engine_calls_with_shifted_overlapping_intervals_leave_no_overlap` | 20 parallel engine calls with shifted, overlapping intervals → no two active reservations overlap in the database. | Pass |

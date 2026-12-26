@@ -52,10 +52,11 @@ internal sealed partial class BookingEngine(
             // One SaveChanges = one transaction for both rows (or the caller's IUnitOfWork transaction).
             await db.SaveChangesAsync(ct);
         }
-        catch (DbUpdateException e) when (e.InnerException is PostgresException { SqlState: PostgresErrorCodes.ExclusionViolation })
+        catch (Exception e) when (IsTakenByParallelRequest(e))
         {
             // Second check: a parallel request took the interval between our SELECT and INSERT.
-            // The EXCLUDE constraint rejected this insert (23P01); nothing was written.
+            // The EXCLUDE constraint rejected this insert (23P01), or PostgreSQL ended a deadlock of parallel
+            // overlapping inserts with it (40P01); nothing was written.
             db.Entry(history).State = EntityState.Detached;
             db.Entry(reservation).State = EntityState.Detached;
             throw SlotUnavailable();
@@ -73,6 +74,22 @@ internal sealed partial class BookingEngine(
         db.Reservations.AnyAsync(r => r.ResourceId == resourceId
                                       && (r.Status == ReservationStatus.PENDING || r.Status == ReservationStatus.APPROVED || r.Status == ReservationStatus.CHECKED_IN)
                                       && r.Period.Overlaps(period), ct);
+
+    /// <summary>
+    /// Parallel overlapping inserts wait for each other in the EXCLUDE constraint. Usually the later one gets 23P01; if
+    /// they wait in a circle, PostgreSQL cancels one of them with 40P01 and another one goes on. For the client both mean
+    /// that the time was just taken. EF wraps 40P01 in one more exception, because it counts as a transient error.
+    /// </summary>
+    private static bool IsTakenByParallelRequest(Exception exception)
+    {
+        for (var e = exception; e is not null; e = e.InnerException)
+        {
+            if (e is PostgresException postgres)
+                return postgres.SqlState is PostgresErrorCodes.ExclusionViolation or PostgresErrorCodes.DeadlockDetected;
+        }
+
+        return false;
+    }
 
     private static DomainException SlotUnavailable() =>
         DomainException.Conflict(ErrorCodes.SlotUnavailable, "The resource is already booked for this time.");

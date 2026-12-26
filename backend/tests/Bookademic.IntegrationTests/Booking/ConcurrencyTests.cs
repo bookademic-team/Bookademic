@@ -2,8 +2,13 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Bookademic.Booking.Contracts;
+using Bookademic.Booking.Core.Engine;
+using Bookademic.Booking.Core.Persistence;
 using Bookademic.SharedKernel.Errors;
+using Bookademic.SharedKernel.Events;
 using Bookademic.SharedKernel.Security;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
@@ -172,6 +177,36 @@ public class ConcurrencyTests(ApiFactory api)
         (await _data.CountReservationsAsync(busy)).ShouldBe(1);
         (await _data.CountReservationsAsync(free)).ShouldBe(1);
         (await _data.CountHistoryRowsAsync(free)).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task A_deadlock_between_parallel_inserts_is_409_too()
+    {
+        // Which request PostgreSQL cancels in a real deadlock depends on timing, so the error is raised here on purpose.
+        var resourceId = await _data.NewResourceAsync();
+        var options = new DbContextOptionsBuilder<BookingDbContext>()
+            .UseNpgsql(api.ConnectionString)
+            .AddInterceptors(new DeadlockOnSave())
+            .Options;
+        await using var db = new BookingDbContext(options);
+        await using var scope = api.CreateScope();
+        var engine = new BookingEngine(db, [], scope.ServiceProvider.GetRequiredService<IEventPublisher>(), TimeProvider.System);
+
+        var ex = await Should.ThrowAsync<DomainException>(() =>
+            engine.CreateAsync(BookingTestData.LabRequest(resourceId, Guid.NewGuid(), Ten, Ten.AddHours(1))));
+
+        ex.Status.ShouldBe(409);
+        ex.Code.ShouldBe(ErrorCodes.SlotUnavailable);
+        (await _data.CountReservationsAsync(resourceId)).ShouldBe(0);
+    }
+
+    /// <summary>Fails like EF Core with Npgsql after SQLSTATE 40P01: two exceptions around the PostgresException.</summary>
+    private sealed class DeadlockOnSave : SaveChangesInterceptor
+    {
+        public override ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData,
+            InterceptionResult<int> result, CancellationToken cancellationToken = default) =>
+            throw new InvalidOperationException("transient failure", new DbUpdateException("save failed",
+                new PostgresException("deadlock detected", "ERROR", "ERROR", PostgresErrorCodes.DeadlockDetected)));
     }
 
     // ---- C4–C5: NFR-REL-01, 20 parallel requests ------------------------------------------------------
