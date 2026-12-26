@@ -53,6 +53,12 @@ gitGraph
 4. **Pull request.** Base `develop`, compare the feature branch. The description says what changed and contains `Closes #<issue-no>`. The reviewer is assigned according to the review plan, and the PR gets the same milestone and project as its Issue.
 5. **Review.** The reviewer checks the change against the backlog, the OpenAPI contract and the other documents, writes **at least one comment**, and submits the review as **Approve** or **Request changes**. A plain comment does not count as an approval.
 6. **Merge.** After approval, the PR is merged with **"Create a merge commit"**. Squash and rebase merges are not used, so every commit keeps its author.
+   - **Who merges:** the owner of the PR merges it once it is approved and CI is green. If the owner has not merged it 12 hours after the approval, the reviewer may merge it. Nobody merges a PR that has no approval from another member.
+   - **Before the merge:** if *Update branch* is offered, the branch is updated from `develop` and CI runs again first.
+   - **Merge order:** when pull requests depend on each other or change the same files, the order is written in the team chat or in the PR description before the first one is merged.
+   - **Branches are kept** after the merge (no *Delete branch*), so the history of every member stays visible.
+
+   *Added in the Final sprint (Sprint 3 retrospective action R5). Before, the team plan said "the PR owner merges", while this file only said how to merge; on 13 December this led to a discussion about who may merge.*
 7. **Close.** `Closes #<issue-no>` closes the Issue automatically when the PR is merged into `develop`. If an Issue is closed or left open by mistake, it is corrected by hand with a comment explaining why.
 
 ## 4. Commit messages
