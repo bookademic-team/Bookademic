@@ -143,6 +143,24 @@ The MVP is the demo journey of the [refined backlog](docs/sprint2/backlog.md#mvp
 
 The screens and their owners are listed in the [web README](web/README.md#screens-and-owners). The same steps can be tried directly against the API: log in with `POST /api/v1/auth/login`, then send the returned token as `Authorization: Bearer <token>`.
 
+### Final stories in the demo
+
+The Final sprint added these steps to the journey. They were all walked through on `develop` with an empty database in the [demo rehearsal of 24 December](docs/meetings/2026-12-24-demo-rehearsal.md); the acceptance scenarios are in [`docs/test/e2e-scenarios.md`](docs/test/e2e-scenarios.md).
+
+| Step | Story | Who | Screen | What to do |
+|---|---|---|---|---|
+| F1 | [US-15](https://github.com/bookademic-team/Bookademic/issues/19) Handover and return | Research Assistant | `/lab/requests` | On an approved reservation, **Hand over** → **Generate code** → enter the 6-digit code → **Check out**; the reservation is `CHECKED_IN`. After use, **Record return**; it is `COMPLETED`. A wrong code is rejected; after 5 wrong attempts the code is blocked and a new one is generated. |
+| F2 | [US-22](https://github.com/bookademic-team/Bookademic/issues/26) Help appointment | Student | `/my-reservations` | On an approved or checked-in lab reservation, **Get help**, pick a free slot of a research assistant's support hours and write a topic. The appointment shows the device and the time of the reservation, also on the assistant's *Today's appointments*. |
+| F3 | [US-16](https://github.com/bookademic-team/Bookademic/issues/20) Maintenance | Research Assistant | `/resources/manage` | **Start maintenance** on a device with a reason (at least 5 characters). Its future pending and approved reservations are cancelled and their owners are notified; the device cannot be reserved or handed over. **End maintenance** makes it `AVAILABLE` again. |
+| F4 | [US-23](https://github.com/bookademic-team/Bookademic/issues/48) E-mail | Every user | http://localhost:8025 | Every in-app notification of US-04 is also sent as an e-mail; open Mailpit to see them. If Mailpit is stopped, the operation and the in-app notification still work. |
+| F5 | [US-05](https://github.com/bookademic-team/Bookademic/issues/9) Usage report | Department Secretary or Admin | `/reports/usage` | Pick a start and an end date and **Show report**: utilisation (within Monday–Friday 08:00–18:00), reservations and cancellations per resource; slots, booked and cancelled appointments per office hour. Other roles get the 403 page. |
+| F6 | [US-03](https://github.com/bookademic-team/Bookademic/issues/7) Assign roles | Admin | `/admin/users` | Find a registered user and give them a staff role. After their next login the menu shows the screens of that role. An admin cannot change their own role. |
+| + | Theme | Every user | top bar | Switch between light and dark mode with the moon/sun button. |
+
+**Demo tips:** put the training hour a few minutes after the current time, because a training can be recorded only after it has started (US-14). Use weekday dates, because the usage report counts only the lab opening hours. Login is limited to 5 attempts per minute per IP address (ADR-0006); after that the API answers 429.
+
+**Known gap in `v1.0.0`:** some lists show "Student 00000000" or "Host 00000000" instead of the name (*Lab approvals*, *Trainings*, *Today's appointments*, home page, day cancellation), because the backend does not fill `studentName`/`hostName` yet. Found in the demo rehearsal; planned after `v1.0.0`.
+
 ## Tests, CI and coverage
 
 ```bash
@@ -240,6 +258,12 @@ The test strategy, levels and quality gates are described in the [Test Plan](doc
 |---|---|---|
 | [SonarQube Workflow](.github/workflows/sonar.yml) | SonarQube Cloud analysis of backend and web on every push to `develop` and every pull request into `develop` | Mehmet |
 | [Technical-Debt Report](docs/quality/technical-debt.md) | SonarQube results, NFR-MAIN-04 and NFR-SEC-07 check, findings with decisions, technical-debt plan | Mehmet |
+| [E2E Acceptance Scenarios](docs/test/e2e-scenarios.md) | Given/When/Then scenarios for the demo journey and every Final story, test data and shared setup | Melih |
+| [E2E Tests (Playwright)](web/e2e/) | Playwright tests against `docker compose up --build`, run in CI as the *E2E (Playwright)* job | Mirac |
+| [Final Test Report](docs/test-plan.md) | Unit, integration and E2E results of the Final sprint, coverage per module, open findings ([#181](https://github.com/bookademic-team/Bookademic/pull/181)) | Mirac |
+| [Sequence Diagrams US-05, US-23](docs/architecture/sequence/) | Usage report across the module contracts; e-mail queue with retries | Sıla |
+| [Final Records](docs/meetings/) | Final planning (18 December), stand-ups (21–24 December), demo rehearsal (24 December), Final retrospective (26 December) | Sıla |
+| [Git-Flow merge rule](docs/sprint1/git-flow.md#3-from-issue-to-merge) | Who merges, update before merge, merge order, branches kept (Sprint 3 action R5) | Sıla |
 
 ## Repository structure
 

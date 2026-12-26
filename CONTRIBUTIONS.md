@@ -4,6 +4,195 @@ Repository: https://github.com/bookademic-team/Bookademic · Course: SENG 321 So
 
 Every item below links to its GitHub record. The newest sprint comes first.
 
+## Final – Quality and release
+
+Release: `v1.0.0` · Milestone: [Final](https://github.com/bookademic-team/Bookademic/milestone/4) · Counts cover the pull requests merged into `develop` for the Final sprint up to the submission (#146 … #186, 34 pull requests). Commits are the commits of those pull requests without merge commits. Reviews count the pull requests a member approved or asked to change. The pull request of this record (#183) and the release pull request are not counted.
+
+### Summary
+
+| Member | Role | Stories and tasks | Commits | PRs merged | PRs reviewed |
+|---|---|---|:-:|:-:|:-:|
+| Melih Adıgüzel | Product Owner & Requirements Engineer | US-16, E2E acceptance scenarios, SRS updates, demo rehearsal | 14 | 7 | 10 |
+| Sıla Yıldırım | Scrum Master & Agile Process Coach | US-05, US-23, Final plan and records | 4 | 2 | 0 |
+| Mürsel Debbağ | Lead Software Architect & Technical Lead | US-22, ADR-0006, ADR-0008, theme, code review, defense document, release | 19 | 12 | 9 |
+| Muhammed Mirac Kocadağ | Quality Assurance & Test Automation Engineer | US-15, Playwright E2E in CI, Final test report | 6 | 4 | 10 |
+| Mehmet Çalışkan | DevOps & CI/CD Infrastructure Engineer | US-03, SonarQube and technical-debt report, code style checks | 22 | 5 | 5 |
+| Emir Altunbulak | Implementation & Integration Engineer | US-10, US-21, US-17 semester-end fix | 12 | 4 | 5 |
+
+### Melih Adıgüzel
+
+- **GitHub:** [@melihdgzl](https://github.com/melihdgzl) · [Final commits](https://github.com/bookademic-team/Bookademic/commits/develop?author=melihdgzl&since=2026-12-15)
+
+**Final work**
+
+- Started the Final planning (18 December) and offered the Product Owner acceptance check of every Final pull request
+- E2E acceptance scenarios: the whole demo journey and one scenario per Should story, 25 in total, with test data and shared setup steps (`docs/test/e2e-scenarios.md`)
+- US-16 put a device into maintenance: start and end maintenance with a reason, future pending and approved reservations cancelled through `IBookingEngine.CancelUpcomingAsync`, owners notified, 409 for a device in maintenance, buttons on *Manage resources*
+- SRS updates: semester-end slot rule, lab opening hours for the usage report (A8, C6), `NO_SHOW`, and the Final changes from the code review (login 429, own role, last-day rule and `EXPIRED`, 5 code attempts, no handover in maintenance)
+- Demo rehearsal on 24 December with an empty database; found that students could not book a training hour and fixed it (#180); found the missing names in the lists
+- SonarQube fixes in the lab approvals and trainings pages
+
+**Issues**
+
+- [#138](https://github.com/bookademic-team/Bookademic/issues/138) E2E acceptance scenarios, [#20](https://github.com/bookademic-team/Bookademic/issues/20) US-16, [#60](https://github.com/bookademic-team/Bookademic/issues/60) SRS, [#157](https://github.com/bookademic-team/Bookademic/issues/157) maintenance race and room wording from the US-16 review (closed by #174)
+
+**Pull requests (authored, merged)**
+
+- [#146](https://github.com/bookademic-team/Bookademic/pull/146) E2E acceptance scenarios (#138)
+- [#147](https://github.com/bookademic-team/Bookademic/pull/147) US-16 Put a device into maintenance (#20)
+- [#158](https://github.com/bookademic-team/Bookademic/pull/158) SRS: Final clarifications for slot generation and the usage report (#60)
+- [#167](https://github.com/bookademic-team/Bookademic/pull/167) Floating promises and sort in the lab approvals and trainings pages (#140)
+- [#179](https://github.com/bookademic-team/Bookademic/pull/179) SRS: the Final sprint changes from the code review (#60)
+- [#180](https://github.com/bookademic-team/Bookademic/pull/180) Let students book training hours (#22)
+- [#184](https://github.com/bookademic-team/Bookademic/pull/184) SRS: the review notes from #179, `Slot.cancelled`, appointment completion not in `v1.0.0` (#60)
+
+**Reviews given**
+
+- [#148](https://github.com/bookademic-team/Bookademic/pull/148), [#151](https://github.com/bookademic-team/Bookademic/pull/151), [#154](https://github.com/bookademic-team/Bookademic/pull/154), [#162](https://github.com/bookademic-team/Bookademic/pull/162), [#169](https://github.com/bookademic-team/Bookademic/pull/169), [#173](https://github.com/bookademic-team/Bookademic/pull/173), [#174](https://github.com/bookademic-team/Bookademic/pull/174), [#176](https://github.com/bookademic-team/Bookademic/pull/176), [#178](https://github.com/bookademic-team/Bookademic/pull/178), [#186](https://github.com/bookademic-team/Bookademic/pull/186) (all approved)
+
+### Sıla Yıldırım
+
+- **GitHub:** [@silayildrm06-cell](https://github.com/silayildrm06-cell) · [Final commits](https://github.com/bookademic-team/Bookademic/commits/develop?author=silayildrm06-cell&since=2026-12-15)
+
+**Final work**
+
+- Final team plan with owners, reviewers and due dates (18 December); the Final milestone and Issues #138 … #145 with checklists, due dates and reviewers; moved US-16 to Melih and US-22 to Mürsel
+- Checked Mürsel's code review of `develop` and proposed who fixes which finding and when; proposed the theme as an antd `ConfigProvider` change instead of a rewrite of the screens
+- Status messages with the merge order and the calendar up to the submission; follow-up of open reviews
+- US-05 usage report: `GET /reports/usage` (SECRETARY and ADMIN), utilisation within the opening hours, reservation and cancellation counts per resource, slot, booked and cancelled counts per office hour; read-only contracts `IReservationStatistics` (M2), `IResourceDirectory` (M3) and `IOfficeHourUsage` (M4); screen `/reports/usage`; unit and integration tests; sequence diagram `US-05.md`
+- US-23 e-mail notifications: e-mail copy of every US-04 notification through SMTP (MailKit), bounded queue and `BackgroundService` with three retries (ADR-0003 §3); a failed e-mail never undoes the operation (NFR-REL-06); unit tests with a small SMTP server, integration tests; sequence diagram `US-23.md`
+- Final planning note, stand-up records of 21–24 December, demo rehearsal record, Final retrospective, merge rule in `git-flow.md` (Sprint 3 action R5), README Final demo steps and documentation table, and this contributions record
+
+**Issues**
+
+- [#9](https://github.com/bookademic-team/Bookademic/issues/9) US-05, [#48](https://github.com/bookademic-team/Bookademic/issues/48) US-23, [#144](https://github.com/bookademic-team/Bookademic/issues/144) Final stand-ups, retrospective and contributions
+
+**Pull requests (authored, merged)**
+
+- [#150](https://github.com/bookademic-team/Bookademic/pull/150) US-23 E-mail notifications via SMTP (#48)
+- [#151](https://github.com/bookademic-team/Bookademic/pull/151) US-05 Usage report (#9)
+
+**Reviews given**
+
+- None in the Final sprint (see the [Final retrospective](docs/meetings/2026-12-26-final-retrospective.md), action R6)
+
+### Mürsel Debbağ
+
+- **GitHub:** [@murseldbbg](https://github.com/murseldbbg) · [Final commits](https://github.com/bookademic-team/Bookademic/commits/develop?author=murseldbbg&since=2026-12-15)
+
+**Final work**
+
+- Code review of `develop` (21 December): 14 findings with owners; fixed the eligibility on the reservation's last day, no approval after the start and the expiry of old requests (#161)
+- ADR-0008: separate `NO_SHOW` status for approved lab reservations that are never picked up (replaces ADR-0005)
+- US-22 help appointment from a lab reservation: *Get help* on an own approved or checked-in reservation, support slot with the related reservation, shown on *Today's appointments*
+- ADR-0006 login rate limiting: 5 attempts per minute per IP, then 429
+- Graphite and teal theme with dark mode and the logo; home overview for each role; weekly view of *My office hours*; cancelled office hours hidden on the home page
+- No reservation or handover during maintenance (#157); 409 instead of 500 when parallel requests deadlock (#182); merge order of the last-day pull requests; architectural defense document; READMEs and release `v1.0.0`
+
+**Issues**
+
+- [#26](https://github.com/bookademic-team/Bookademic/issues/26) US-22, [#141](https://github.com/bookademic-team/Bookademic/issues/141) ADR-0006, [#152](https://github.com/bookademic-team/Bookademic/issues/152) ADR-0008, [#157](https://github.com/bookademic-team/Bookademic/issues/157), [#160](https://github.com/bookademic-team/Bookademic/issues/160), [#172](https://github.com/bookademic-team/Bookademic/issues/172) theme, [#175](https://github.com/bookademic-team/Bookademic/issues/175) home and office hours, [#143](https://github.com/bookademic-team/Bookademic/issues/143) defense document, [#145](https://github.com/bookademic-team/Bookademic/issues/145) release
+
+**Pull requests (authored, merged)**
+
+- [#153](https://github.com/bookademic-team/Bookademic/pull/153) ADR-0008 separate NO_SHOW status (#152)
+- [#161](https://github.com/bookademic-team/Bookademic/pull/161) Eligibility on the last day, no approval after start, expire old requests (#160)
+- [#166](https://github.com/bookademic-team/Bookademic/pull/166) US-22 Help appointment from a lab reservation (#26)
+- [#171](https://github.com/bookademic-team/Bookademic/pull/171) Limit login attempts per IP (#141)
+- [#173](https://github.com/bookademic-team/Bookademic/pull/173) Graphite and teal theme with dark mode (#172)
+- [#174](https://github.com/bookademic-team/Bookademic/pull/174) No reservation or handover during maintenance (#157)
+- [#176](https://github.com/bookademic-team/Bookademic/pull/176) Home overview for each role (#175)
+- [#177](https://github.com/bookademic-team/Bookademic/pull/177) Weekly view of my office hours (#175)
+- [#178](https://github.com/bookademic-team/Bookademic/pull/178) Hide cancelled office hours on home (#175)
+- [#182](https://github.com/bookademic-team/Bookademic/pull/182) Return 409 when parallel requests deadlock (#11, Sprint 3 action R8)
+- [#185](https://github.com/bookademic-team/Bookademic/pull/185) Update the READMEs for `v1.0.0` (#145)
+- [#186](https://github.com/bookademic-team/Bookademic/pull/186) Architectural defense document (#143)
+
+**Reviews given**
+
+- [#147](https://github.com/bookademic-team/Bookademic/pull/147), [#159](https://github.com/bookademic-team/Bookademic/pull/159), [#162](https://github.com/bookademic-team/Bookademic/pull/162), [#164](https://github.com/bookademic-team/Bookademic/pull/164), [#165](https://github.com/bookademic-team/Bookademic/pull/165), [#168](https://github.com/bookademic-team/Bookademic/pull/168), [#169](https://github.com/bookademic-team/Bookademic/pull/169), [#170](https://github.com/bookademic-team/Bookademic/pull/170), [#181](https://github.com/bookademic-team/Bookademic/pull/181) (all approved)
+
+### Muhammed Mirac Kocadağ
+
+- **GitHub:** [@muhammedkocadag](https://github.com/muhammedkocadag) · [Final commits](https://github.com/bookademic-team/Bookademic/commits/develop?author=muhammedkocadag&since=2026-12-15)
+
+**Final work**
+
+- Playwright setup: E2E tests against `docker compose up --build`, a setup project with the demo data, run categories, and the *E2E (Playwright)* job in CI
+- US-15 handover code, check-in and return: one-time 6-digit code, blocked after 5 wrong attempts, `CHECKED_IN` and `COMPLETED`, *Hand over* and *Record return* on *Lab requests*; the no-show job of ADR-0008
+- E2E stability: wait until the select list is closed; `E2E_RUN_CATEGORY` for the US-10 test
+- Final integration and E2E test report: 987 of 987 backend and 11 of 11 E2E tests, coverage per module, the `ConcurrencyTests` failures
+- Reviews of the E2E scenarios, US-16, ADR-0008, the SRS changes and *My office hours*
+
+**Issues**
+
+- [#139](https://github.com/bookademic-team/Bookademic/issues/139) Playwright, [#19](https://github.com/bookademic-team/Bookademic/issues/19) US-15, [#142](https://github.com/bookademic-team/Bookademic/issues/142) Final test report
+
+**Pull requests (authored, merged)**
+
+- [#156](https://github.com/bookademic-team/Bookademic/pull/156) Set up Playwright and run E2E tests in CI (#139)
+- [#169](https://github.com/bookademic-team/Bookademic/pull/169) US-15 Handover code, check-in and return (#19)
+- [#170](https://github.com/bookademic-team/Bookademic/pull/170) E2E: wait until the select list is closed (#142)
+- [#181](https://github.com/bookademic-team/Bookademic/pull/181) Final integration and E2E test report (#142)
+
+**Reviews given**
+
+- [#146](https://github.com/bookademic-team/Bookademic/pull/146) (changes requested → approved), [#147](https://github.com/bookademic-team/Bookademic/pull/147) (changes requested by mistake → approved), [#149](https://github.com/bookademic-team/Bookademic/pull/149), [#153](https://github.com/bookademic-team/Bookademic/pull/153), [#155](https://github.com/bookademic-team/Bookademic/pull/155), [#161](https://github.com/bookademic-team/Bookademic/pull/161), [#177](https://github.com/bookademic-team/Bookademic/pull/177), [#179](https://github.com/bookademic-team/Bookademic/pull/179), [#182](https://github.com/bookademic-team/Bookademic/pull/182), [#184](https://github.com/bookademic-team/Bookademic/pull/184) (approved)
+
+### Mehmet Çalışkan
+
+- **GitHub:** [@Mhmt-Clskn](https://github.com/Mhmt-Clskn) · [Final commits](https://github.com/bookademic-team/Bookademic/commits/develop?author=Mhmt-Clskn&since=2026-12-15)
+
+**Final work**
+
+- SonarQube Cloud analysis of backend and web on every pull request into `develop` and on every push to `develop`; technical-debt report with the findings and their decisions (`docs/quality/technical-debt.md`); fixes for findings B1–B3 and W2
+- US-03 assign roles to staff: `GET /admin/users` and the role change for ADMIN only, an admin cannot change their own role, screen `/admin/users`
+- Enum values accepted only by name (Sprint 3 action R3)
+- Warnings as errors, `.editorconfig` and a `dotnet format` check in CI (#114)
+- Reviews of US-23, the Playwright setup, the SonarQube fixes in the web pages and the login rate limiting
+
+**Issues**
+
+- [#140](https://github.com/bookademic-team/Bookademic/issues/140) SonarQube and technical debt, [#7](https://github.com/bookademic-team/Bookademic/issues/7) US-03, [#163](https://github.com/bookademic-team/Bookademic/issues/163) enum values, [#114](https://github.com/bookademic-team/Bookademic/issues/114) code style
+
+**Pull requests (authored, merged)**
+
+- [#159](https://github.com/bookademic-team/Bookademic/pull/159) SonarQube Cloud analysis and technical-debt report (#140)
+- [#162](https://github.com/bookademic-team/Bookademic/pull/162) US-03 Assign roles to staff (#7)
+- [#164](https://github.com/bookademic-team/Bookademic/pull/164) Accept enum values only by name (#163)
+- [#165](https://github.com/bookademic-team/Bookademic/pull/165) SonarQube findings B1–B3 and W2 (#140)
+- [#168](https://github.com/bookademic-team/Bookademic/pull/168) Warnings as errors, .editorconfig and dotnet format check in CI (#114)
+
+**Reviews given**
+
+- [#150](https://github.com/bookademic-team/Bookademic/pull/150), [#156](https://github.com/bookademic-team/Bookademic/pull/156), [#167](https://github.com/bookademic-team/Bookademic/pull/167), [#171](https://github.com/bookademic-team/Bookademic/pull/171), [#185](https://github.com/bookademic-team/Bookademic/pull/185) (all approved)
+
+### Emir Altunbulak
+
+- **GitHub:** [@emiraltunbulak-dotcom](https://github.com/emiraltunbulak-dotcom) · [Final commits](https://github.com/bookademic-team/Bookademic/commits/develop?author=emiraltunbulak-dotcom&since=2026-12-15)
+
+**Final work**
+
+- US-10 weekly calendar: `GET /me/calendar` endpoint and the `/calendar` screen, with tests
+- US-21 redirect an appointment to an assistant: redirect endpoint and dialog on *Today's appointments*, with tests
+- E2E scenarios for US-10 and US-21, and a fix so office-hour slots stop at the semester end (code review finding 5; `SemesterEnd` moved to the SharedKernel)
+- Reviews of the SRS update, US-22, *My office hours*, the home page fix and the training booking fix
+
+**Issues**
+
+- [#14](https://github.com/bookademic-team/Bookademic/issues/14) US-10, [#25](https://github.com/bookademic-team/Bookademic/issues/25) US-21, [#21](https://github.com/bookademic-team/Bookademic/issues/21) US-17 (semester-end fix)
+
+**Pull requests (authored, merged)**
+
+- [#148](https://github.com/bookademic-team/Bookademic/pull/148) US-10 Weekly calendar (#14)
+- [#149](https://github.com/bookademic-team/Bookademic/pull/149) US-21 Redirect appointment to assistant (#25)
+- [#154](https://github.com/bookademic-team/Bookademic/pull/154) US-17 Stop generating slots at the semester end (#21)
+- [#155](https://github.com/bookademic-team/Bookademic/pull/155) US-10 E2E: use the setup project's run category (#14)
+
+**Reviews given**
+
+- [#158](https://github.com/bookademic-team/Bookademic/pull/158), [#166](https://github.com/bookademic-team/Bookademic/pull/166), [#177](https://github.com/bookademic-team/Bookademic/pull/177), [#178](https://github.com/bookademic-team/Bookademic/pull/178), [#180](https://github.com/bookademic-team/Bookademic/pull/180) (all approved)
+
 ## Sprint 3 – MVP & CI/CD
 
 Release: `v0.3.0-sprint3` · Milestone: [Sprint 3](https://github.com/bookademic-team/Bookademic/milestone/3?closed=1) · Counts cover the pull requests merged into `develop` for Sprint 3 (#101 … #134). Commits are the commits of those pull requests without merge commits; a commit that appears in several stacked pull requests is counted once. Pull request [#135](https://github.com/bookademic-team/Bookademic/pull/135) (`develop` merged into a feature branch), the pull request of this record and the release pull request are not counted.
