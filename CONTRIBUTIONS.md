@@ -6,17 +6,17 @@ Every item below links to its GitHub record. The newest sprint comes first.
 
 ## Final – Quality and release
 
-Release: `v1.0.0` · Milestone: [Final](https://github.com/bookademic-team/Bookademic/milestone/4) · Counts cover the pull requests merged into `develop` for the Final sprint (#146 … #180, 29 pull requests). Commits are the commits of those pull requests without merge commits. Reviews count the pull requests a member approved or asked to change. The pull request of this record, the release pull request and the pull requests still open on 26 December (#181, #182) are not counted.
+Release: `v1.0.0` · Milestone: [Final](https://github.com/bookademic-team/Bookademic/milestone/4) · Counts cover the pull requests merged into `develop` for the Final sprint up to the submission (#146 … #185, 33 pull requests). Commits are the commits of those pull requests without merge commits. Reviews count the pull requests a member approved or asked to change. The pull request of this record (#183) and the release pull request are not counted.
 
 ### Summary
 
 | Member | Role | Stories and tasks | Commits | PRs merged | PRs reviewed |
 |---|---|---|:-:|:-:|:-:|
-| Melih Adıgüzel | Product Owner & Requirements Engineer | US-16, E2E acceptance scenarios, SRS updates, demo rehearsal | 12 | 6 | 9 |
+| Melih Adıgüzel | Product Owner & Requirements Engineer | US-16, E2E acceptance scenarios, SRS updates, demo rehearsal | 14 | 7 | 9 |
 | Sıla Yıldırım | Scrum Master & Agile Process Coach | US-05, US-23, Final plan and records | 4 | 2 | 0 |
-| Mürsel Debbağ | Lead Software Architect & Technical Lead | US-22, ADR-0006, ADR-0008, theme, code review, release | 13 | 9 | 8 |
-| Muhammed Mirac Kocadağ | Quality Assurance & Test Automation Engineer | US-15, Playwright E2E in CI, Final test report | 4 | 3 | 8 |
-| Mehmet Çalışkan | DevOps & CI/CD Infrastructure Engineer | US-03, SonarQube and technical-debt report, code style checks | 22 | 5 | 4 |
+| Mürsel Debbağ | Lead Software Architect & Technical Lead | US-22, ADR-0006, ADR-0008, theme, code review, release | 17 | 11 | 9 |
+| Muhammed Mirac Kocadağ | Quality Assurance & Test Automation Engineer | US-15, Playwright E2E in CI, Final test report | 6 | 4 | 10 |
+| Mehmet Çalışkan | DevOps & CI/CD Infrastructure Engineer | US-03, SonarQube and technical-debt report, code style checks | 22 | 5 | 5 |
 | Emir Altunbulak | Implementation & Integration Engineer | US-10, US-21, US-17 semester-end fix | 12 | 4 | 5 |
 
 ### Melih Adıgüzel
@@ -44,6 +44,7 @@ Release: `v1.0.0` · Milestone: [Final](https://github.com/bookademic-team/Booka
 - [#167](https://github.com/bookademic-team/Bookademic/pull/167) Floating promises and sort in the lab approvals and trainings pages (#140)
 - [#179](https://github.com/bookademic-team/Bookademic/pull/179) SRS: the Final sprint changes from the code review (#60)
 - [#180](https://github.com/bookademic-team/Bookademic/pull/180) Let students book training hours (#22)
+- [#184](https://github.com/bookademic-team/Bookademic/pull/184) SRS: the review notes from #179, `Slot.cancelled`, appointment completion not in `v1.0.0` (#60)
 
 **Reviews given**
 
@@ -86,7 +87,7 @@ Release: `v1.0.0` · Milestone: [Final](https://github.com/bookademic-team/Booka
 - US-22 help appointment from a lab reservation: *Get help* on an own approved or checked-in reservation, support slot with the related reservation, shown on *Today's appointments*
 - ADR-0006 login rate limiting: 5 attempts per minute per IP, then 429
 - Graphite and teal theme with dark mode and the logo; home overview for each role; weekly view of *My office hours*; cancelled office hours hidden on the home page
-- No reservation or handover during maintenance (#157); merge order of the last-day pull requests; release `v1.0.0`
+- No reservation or handover during maintenance (#157); 409 instead of 500 when parallel requests deadlock (#182); merge order of the last-day pull requests; READMEs and release `v1.0.0`
 
 **Issues**
 
@@ -103,10 +104,12 @@ Release: `v1.0.0` · Milestone: [Final](https://github.com/bookademic-team/Booka
 - [#176](https://github.com/bookademic-team/Bookademic/pull/176) Home overview for each role (#175)
 - [#177](https://github.com/bookademic-team/Bookademic/pull/177) Weekly view of my office hours (#175)
 - [#178](https://github.com/bookademic-team/Bookademic/pull/178) Hide cancelled office hours on home (#175)
+- [#182](https://github.com/bookademic-team/Bookademic/pull/182) Return 409 when parallel requests deadlock (#11, Sprint 3 action R8)
+- [#185](https://github.com/bookademic-team/Bookademic/pull/185) Update the READMEs for `v1.0.0` (#145)
 
 **Reviews given**
 
-- [#147](https://github.com/bookademic-team/Bookademic/pull/147), [#159](https://github.com/bookademic-team/Bookademic/pull/159), [#162](https://github.com/bookademic-team/Bookademic/pull/162), [#164](https://github.com/bookademic-team/Bookademic/pull/164), [#165](https://github.com/bookademic-team/Bookademic/pull/165), [#168](https://github.com/bookademic-team/Bookademic/pull/168), [#169](https://github.com/bookademic-team/Bookademic/pull/169), [#170](https://github.com/bookademic-team/Bookademic/pull/170) (all approved)
+- [#147](https://github.com/bookademic-team/Bookademic/pull/147), [#159](https://github.com/bookademic-team/Bookademic/pull/159), [#162](https://github.com/bookademic-team/Bookademic/pull/162), [#164](https://github.com/bookademic-team/Bookademic/pull/164), [#165](https://github.com/bookademic-team/Bookademic/pull/165), [#168](https://github.com/bookademic-team/Bookademic/pull/168), [#169](https://github.com/bookademic-team/Bookademic/pull/169), [#170](https://github.com/bookademic-team/Bookademic/pull/170), [#181](https://github.com/bookademic-team/Bookademic/pull/181) (all approved)
 
 ### Muhammed Mirac Kocadağ
 
@@ -117,7 +120,7 @@ Release: `v1.0.0` · Milestone: [Final](https://github.com/bookademic-team/Booka
 - Playwright setup: E2E tests against `docker compose up --build`, a setup project with the demo data, run categories, and the *E2E (Playwright)* job in CI
 - US-15 handover code, check-in and return: one-time 6-digit code, blocked after 5 wrong attempts, `CHECKED_IN` and `COMPLETED`, *Hand over* and *Record return* on *Lab requests*
 - E2E stability: wait until the select list is closed; `E2E_RUN_CATEGORY` for the US-10 test
-- Final integration and E2E test report (#181): 987 of 987 backend and 11 of 11 E2E tests, coverage per module, the `ConcurrencyTests` failures
+- Final integration and E2E test report: 987 of 987 backend and 11 of 11 E2E tests, coverage per module, the `ConcurrencyTests` failures
 - Reviews of the E2E scenarios, US-16, ADR-0008, the SRS changes and *My office hours*
 
 **Issues**
@@ -129,10 +132,11 @@ Release: `v1.0.0` · Milestone: [Final](https://github.com/bookademic-team/Booka
 - [#156](https://github.com/bookademic-team/Bookademic/pull/156) Set up Playwright and run E2E tests in CI (#139)
 - [#169](https://github.com/bookademic-team/Bookademic/pull/169) US-15 Handover code, check-in and return (#19)
 - [#170](https://github.com/bookademic-team/Bookademic/pull/170) E2E: wait until the select list is closed (#142)
+- [#181](https://github.com/bookademic-team/Bookademic/pull/181) Final integration and E2E test report (#142)
 
 **Reviews given**
 
-- [#146](https://github.com/bookademic-team/Bookademic/pull/146) (changes requested → approved), [#147](https://github.com/bookademic-team/Bookademic/pull/147) (changes requested by mistake → approved), [#149](https://github.com/bookademic-team/Bookademic/pull/149), [#153](https://github.com/bookademic-team/Bookademic/pull/153), [#155](https://github.com/bookademic-team/Bookademic/pull/155), [#161](https://github.com/bookademic-team/Bookademic/pull/161), [#177](https://github.com/bookademic-team/Bookademic/pull/177), [#179](https://github.com/bookademic-team/Bookademic/pull/179) (approved)
+- [#146](https://github.com/bookademic-team/Bookademic/pull/146) (changes requested → approved), [#147](https://github.com/bookademic-team/Bookademic/pull/147) (changes requested by mistake → approved), [#149](https://github.com/bookademic-team/Bookademic/pull/149), [#153](https://github.com/bookademic-team/Bookademic/pull/153), [#155](https://github.com/bookademic-team/Bookademic/pull/155), [#161](https://github.com/bookademic-team/Bookademic/pull/161), [#177](https://github.com/bookademic-team/Bookademic/pull/177), [#179](https://github.com/bookademic-team/Bookademic/pull/179), [#182](https://github.com/bookademic-team/Bookademic/pull/182), [#184](https://github.com/bookademic-team/Bookademic/pull/184) (approved)
 
 ### Mehmet Çalışkan
 
@@ -160,7 +164,7 @@ Release: `v1.0.0` · Milestone: [Final](https://github.com/bookademic-team/Booka
 
 **Reviews given**
 
-- [#150](https://github.com/bookademic-team/Bookademic/pull/150), [#156](https://github.com/bookademic-team/Bookademic/pull/156), [#167](https://github.com/bookademic-team/Bookademic/pull/167), [#171](https://github.com/bookademic-team/Bookademic/pull/171) (all approved)
+- [#150](https://github.com/bookademic-team/Bookademic/pull/150), [#156](https://github.com/bookademic-team/Bookademic/pull/156), [#167](https://github.com/bookademic-team/Bookademic/pull/167), [#171](https://github.com/bookademic-team/Bookademic/pull/171), [#185](https://github.com/bookademic-team/Bookademic/pull/185) (all approved)
 
 ### Emir Altunbulak
 

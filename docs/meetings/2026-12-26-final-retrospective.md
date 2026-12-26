@@ -17,11 +17,11 @@ The three questions were: *What went well? What was hard or could have been bett
 | Measure | Value |
 | --- | --- |
 | Should stories | 8 of 8 merged into `develop` (US-03, US-05, US-10, US-15, US-16, US-21, US-22, US-23), plus US-17 and US-18 fixes |
-| Pull requests merged into `develop` | 29 (#146 … #180), all with at least one approving review |
-| Tests | 987 of 987 backend tests and 11 of 11 E2E tests passed – see the [Final test report](https://github.com/bookademic-team/Bookademic/pull/181) |
+| Pull requests merged into `develop` | 33 (#146 … #185, without this record's #183), all with at least one approving review |
+| Tests | 987 of 987 backend tests and 11 of 11 E2E tests passed – see the [Final test report](../test-plan.md) (#181) |
 | Line coverage | 98.0 % unit + integration (CI gate 50 %); 68.2 % unit tests only (course requirement 50 %) |
 | Quality | SonarQube Cloud on every pull request, warnings as errors and `dotnet format` in CI, [technical-debt report](../quality/technical-debt.md) |
-| Reviews | Melih 9, Mirac 8, Mürsel 8, Emir 5, Mehmet 4, Sıla 0 pull requests reviewed (approve or request changes) |
+| Reviews | Mirac 10, Melih 9, Mürsel 9, Emir 5, Mehmet 5, Sıla 0 pull requests reviewed (approve or request changes) |
 
 ## Answers
 
@@ -81,9 +81,9 @@ The three questions were: *What went well? What was hard or could have been bett
 | R3 | Global fix for numeric enum values; code style checks | **Done:** #164 and #168 |
 | R4 | Update branches from `develop` every day | **Partly:** #174 was merged without an update, and conflicts came back in shared files |
 | R5 | Merge rule in `git-flow.md` | **Done** in this record's pull request ([§3](../sprint1/git-flow.md#3-from-issue-to-merge)) |
-| R6 | Every member reviews at least two pull requests | **Partly:** five members did (4–9 each); Sıla did not |
+| R6 | Every member reviews at least two pull requests | **Partly:** five members did (5–10 each); Sıla did not |
 | R7 | Stories that others depend on first | **Partly:** E2E scenarios (#146) merged on 22 December, but the Playwright setup (#156) and SonarQube (#159) were merged only on the last story day |
-| R8 | Make the concurrency test stable (#11) | **Open:** cause found (PostgreSQL deadlock); fix in [#182](https://github.com/bookademic-team/Bookademic/pull/182) |
+| R8 | Make the concurrency test stable (#11) | **Done on the last day:** the cause was a PostgreSQL deadlock (`40P01`); [#182](https://github.com/bookademic-team/Bookademic/pull/182) answers 409 instead of 500 (merged 26 December). It failed once more on #183 before that fix was in the branch |
 | R9 | No nested folders from web uploads | **Done:** no wrong project structure in the Final sprint |
 
 ## Lessons for the next project
