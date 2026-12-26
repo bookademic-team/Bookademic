@@ -2,7 +2,7 @@
 
 **A project support platform for university departments.** Bookademic manages, in a single flow, the two scarce resources a project student needs: the instructor's time and the laboratory.
 
-> SENG 321 – Software Engineering Project · Fall 2026 · Current sprint: **Sprint 3 – MVP & CI/CD** (release `v0.3.0-sprint3`; previous release `v0.2.0-sprint2`)
+> SENG 321 – Software Engineering Project · Fall 2026 · Current sprint: **Final** (release `v1.0.0`; previous release `v0.3.0-sprint3`)
 
 [![CI](https://github.com/bookademic-team/Bookademic/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/bookademic-team/Bookademic/actions/workflows/ci.yml?query=branch%3Adevelop)
 
@@ -80,7 +80,7 @@ The first build downloads the .NET SDK and npm packages and takes a few minutes;
 | Mailpit (dev inbox) | http://localhost:8025 | SMTP on port `1025` |
 | PostgreSQL | `localhost:5432` | Database, user and password `bookademic` |
 
-**Settings (`.env`).** `docker-compose.yml` reads `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` and `JWT_SIGNING_KEY` from `.env`; every variable is listed with a development default in [`.env.example`](.env.example). These are development values only: never commit a real `.env` file or a real key. All variables are described in the [deployment view](docs/architecture/deployment.md#3-environment-variables).
+**Settings (`.env`).** `docker-compose.yml` reads `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `JWT_SIGNING_KEY` and `LOGIN_PERMIT_LIMIT` from `.env`; every variable is listed with a development default in [`.env.example`](.env.example). These are development values only: never commit a real `.env` file or a real key. All variables are described in the [deployment view](docs/architecture/deployment.md#3-environment-variables).
 
 **Useful commands**
 
@@ -118,11 +118,13 @@ The contract can also be viewed in [Swagger Editor](https://editor.swagger.io/) 
 | Department Secretary | `demo.secretary1@ankarabilim.edu.tr` | Mert Sekreter |
 | Admin | `demo.admin@ankarabilim.edu.tr` | Admin Demo |
 
-New students can also register themselves at `/register` with an address of the school domain (`@ankarabilim.edu.tr`, setting `Identity:AllowedEmailDomains`); they get the Student role. Other roles exist only as seeded accounts.
+New students can also register themselves at `/register` with an address of the school domain (`@ankarabilim.edu.tr`, setting `Identity:AllowedEmailDomains`); they get the Student role. An admin can give a registered user another role at `/admin/users` (US-03); the user logs in again to use it.
 
 ## Demo journey (Sprint 3 MVP)
 
 The MVP is the demo journey of the [refined backlog](docs/sprint2/backlog.md#mvp-and-sprint-plan). Open http://localhost:5173, log in as the user in the "Who" column and use the screen in the "Screen" column. Log out to switch users.
+
+**Switching users quickly:** the API accepts 5 logins per minute from one address, then answers 429 for up to a minute ([ADR-0006](docs/adr/0006-login-rate-limiting.md)). For a demo, set `LOGIN_PERMIT_LIMIT=1000` in `.env` before `docker compose up`.
 
 **Before you start:** the lab needs at least one device. If the catalogue is empty, log in as the research assistant and add one at `/resources/manage` (US-11), and remember its category.
 
@@ -134,12 +136,18 @@ The MVP is the demo journey of the [refined backlog](docs/sprint2/backlog.md#mvp
 | 4 | [US-14](https://github.com/bookademic-team/Bookademic/issues/18) Training authorization | Student, then Research Assistant | `/office-hours/book`, `/trainings` | The student books a slot of the training hours. After the training, the research assistant picks that day and clicks **Record training completed**; the student is authorized for the category until the end of the semester. The approving instructor gets a notification. |
 | 5 | [US-06](https://github.com/bookademic-team/Bookademic/issues/10) Reserve a device | Student | `/lab/reserve` | Reserve a time slot for the device; the reservation is `PENDING`. Without approval or training → 403; an overlapping request → 409 `SLOT_UNAVAILABLE`. |
 | 6 | [US-08](https://github.com/bookademic-team/Bookademic/issues/12) Approve the request | Research Assistant | `/lab/requests` | Approve (or reject with a reason) the pending request. The student gets a notification. |
+| + | [US-15](https://github.com/bookademic-team/Bookademic/issues/19) Hand over and return | Research Assistant | `/lab/requests` | On an approved reservation, click **Hand over**, generate the 6-digit code and check the device out; click **Record return** when it comes back. A wrong code → 400, and the code becomes invalid after 5 wrong attempts. |
+| + | [US-22](https://github.com/bookademic-team/Bookademic/issues/26) Get help | Student | `/my-reservations` | On an approved or checked-in lab reservation, click **Get help** and book a free support hour of a research assistant, who sees the related reservation. |
+| + | [US-16](https://github.com/bookademic-team/Bookademic/issues/20) Maintenance | Research Assistant | `/resources/manage` | Start maintenance of a device with a reason: its upcoming reservations are cancelled, the students are notified, and it cannot be reserved until maintenance ends. |
 | + | [US-20](https://github.com/bookademic-team/Bookademic/issues/24) Cancel a day | Department Secretary | `/office-hours/cancellations` | Cancel the instructor's office hours for a day with a reason. The appointments of that day are cancelled and the affected students are notified. |
 | + | [US-21](https://github.com/bookademic-team/Bookademic/issues/25) Redirect to an assistant | Instructor | `/office-hours/today` | On an approved office-hour appointment that has not started, click **Redirect to assistant**, pick a research assistant's support hours and a free slot. The old appointment becomes `CANCELLED`, a new one with the same topic is created and the student is notified; a slot taken in the meantime → 409 `NO_AVAILABLE_SLOT`. |
 | + | [US-12](https://github.com/bookademic-team/Bookademic/issues/16) Filter the catalog | Student | `/lab` | Filter devices and rooms by type, category and a time interval. With an interval, only resources that are free for the whole interval and not under maintenance are shown. Useful before step 5. |
 | + | [US-09](https://github.com/bookademic-team/Bookademic/issues/13) Cancel a booking | Student | `/my-reservations` | Cancel your own pending or approved lab reservation or appointment before it starts, with an optional reason. The interval is free again at once; after the start → 409 `CANCELLATION_WINDOW_PASSED`. |
 | + | [US-10](https://github.com/bookademic-team/Bookademic/issues/14) Weekly calendar | Student | `/calendar` | See your appointments, trainings and lab reservations of the selected week in one list, in time order, with type and status. Only your own bookings are shown. |
 | + | [US-04](https://github.com/bookademic-team/Bookademic/issues/8) Notifications | Every user | `/notifications` | See the in-app notifications of steps 4, 6 and US-20, newest first. |
+| + | [US-05](https://github.com/bookademic-team/Bookademic/issues/9) Usage report | Department Secretary | `/reports/usage` | See the use of lab resources and office hours for a date range. |
+| + | [US-03](https://github.com/bookademic-team/Bookademic/issues/7) Assign roles | Admin | `/admin/users` | Give a registered user another role. |
+| + | [US-23](https://github.com/bookademic-team/Bookademic/issues/27) E-mail | Every user | http://localhost:8025 | Notifications are also sent as e-mail; in development they arrive in Mailpit. |
 
 The screens and their owners are listed in the [web README](web/README.md#screens-and-owners). The same steps can be tried directly against the API: log in with `POST /api/v1/auth/login`, then send the returned token as `Authorization: Bearer <token>`.
 
@@ -151,6 +159,7 @@ dotnet test                                                      # all test proj
 dotnet test tests/Bookademic.Tests/Bookademic.Tests.csproj       # unit tests only, no Docker needed
 cd ../web
 npm ci && npm run lint && npm run build                          # web checks
+npm run e2e                                                      # E2E tests against a running docker compose, see web/README.md
 ```
 
 | Test project | What it checks |
@@ -158,11 +167,13 @@ npm ci && npm run lint && npm run build                          # web checks
 | `backend/tests/Bookademic.Tests` | Unit tests of the rules of each story (main coverage source) |
 | `backend/tests/Bookademic.IntegrationTests` | API endpoints against a real PostgreSQL 17 container (Testcontainers), incl. concurrent reservations |
 | `backend/tests/Bookademic.ArchitectureTests` | Module boundary rules (ArchUnitNET) |
+| `web/e2e` | User journeys in the browser against the whole system (Playwright), see the [E2E scenarios](docs/test/e2e-scenarios.md) |
 
 **Continuous integration (EN-04).** The [CI workflow](.github/workflows/ci.yml) runs on every pull request and push to `develop` and `main`:
 
-- **Backend:** restore, build, unit, integration and architecture tests, merged coverage report, and a **line-coverage gate of 50 %** (unit and integration tests; the API host and the `*.Contracts` projects are excluded, see [`.github/coverlet.runsettings`](.github/coverlet.runsettings)). The check fails when coverage is below 50 %.
+- **Backend:** restore, build (warnings are errors), code style check (`dotnet format`), unit, integration and architecture tests, merged coverage report, and a **line-coverage gate of 50 %** (unit and integration tests; the API host and the `*.Contracts` projects are excluded, see [`.github/coverlet.runsettings`](.github/coverlet.runsettings)). The check fails when coverage is below 50 %.
 - **Web:** `npm ci`, lint and build.
+- **E2E:** Playwright tests against `docker compose up --build`; the HTML report is the artifact `playwright-report`.
 
 | Where | Link |
 |---|---|
@@ -236,6 +247,8 @@ The test strategy, levels and quality gates are described in the [Test Plan](doc
 | Document | Description | Owner |
 |---|---|---|
 | [SonarQube Workflow](.github/workflows/sonar.yml) | SonarQube Cloud analysis of backend and web on every push to `develop` and every pull request into `develop` | Mehmet |
+| [Final Test Report](docs/test-plan.md#8-final-test-report) | Test runs, coverage, results per story, E2E results, NFR checks and open points | Mirac |
+| [E2E Scenarios](docs/test/e2e-scenarios.md) | End-to-end scenarios (Given / When / Then) and their test data | Mirac |
 | [Technical-Debt Report](docs/quality/technical-debt.md) | SonarQube results, NFR-MAIN-04 and NFR-SEC-07 check, findings with decisions, technical-debt plan | Mehmet |
 
 ## Repository structure
@@ -249,12 +262,14 @@ The test strategy, levels and quality gates are described in the [Test Plan](doc
 │   ├── api/              # openapi.yaml and story mapping
 │   ├── architecture/     # C4, deployment, UML, database schema, sequence diagrams
 │   ├── meetings/         # meeting notes and stand-up records
+│   ├── quality/          # technical-debt report
 │   ├── sprint1/          # proposal, vision, backlog, survey, RACI, Git-Flow
 │   ├── sprint2/          # SRS, refined backlog, non-functional requirements
+│   ├── test/             # E2E scenarios
 │   ├── test-plan.md
 │   └── ui-screens.md
 ├── .github/              # CI workflow, coverage settings, issue and pull request templates
-├── .env.example          # default settings for docker compose (database, JWT key)
+├── .env.example          # default settings for docker compose (database, JWT key, login limit)
 ├── CONTRIBUTIONS.md      # individual contributions with GitHub links
 ├── docker-compose.yml
 ├── LICENSE

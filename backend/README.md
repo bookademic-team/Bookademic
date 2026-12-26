@@ -1,12 +1,12 @@
 # Bookademic – Backend
 
-ASP.NET Core 10 modular monolith (ADR-0001). One API process with four modules: M1 Identity, M2 Booking Core, M3 Lab and M4 Office Hours. Each module owns one PostgreSQL schema. This README covers the Sprint 3 skeleton: how to run it, the rules for adding code, and **who owns which part**.
+ASP.NET Core 10 modular monolith (ADR-0001). One API process with four modules: M1 Identity, M2 Booking Core, M3 Lab and M4 Office Hours. Each module owns one PostgreSQL schema. This README covers how to run it, the rules for adding code, and **who owns which part**.
 
 | Field | Value |
 |---|---|
 | Owner of the skeleton | Mürsel (Lead Software Architect) |
-| Sprint | Sprint 3 – MVP & CI/CD, release `v0.3.0-sprint3` |
-| Contract | [`docs/api/openapi.yaml`](../docs/api/openapi.yaml) v0.2.5, base path `/api/v1` |
+| Sprint | Final, release `v1.0.0` |
+| Contract | [`docs/api/openapi.yaml`](../docs/api/openapi.yaml) v0.2.7, base path `/api/v1` |
 | Architecture | [C4](../docs/architecture/c4.md), [UML](../docs/architecture/uml.md), [ERD](../docs/architecture/database.md), [ADR-0001](../docs/adr/0001-tech-stack.md), [ADR-0002](../docs/adr/0002-authentication-with-jwt.md), [ADR-0003](../docs/adr/0003-notification-events-and-appointment-completion.md) |
 
 ## Run it
