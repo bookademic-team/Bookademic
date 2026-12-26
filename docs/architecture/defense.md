@@ -67,7 +67,7 @@ Two problems that our own tests and reviews found around this guarantee:
 | Problem | Solution |
 |---|---|
 | With many parallel requests, inserts can wait for each other in a circle. PostgreSQL then cancels one with `40P01` (deadlock), which was a 500 | The engine returns the same 409 (#182). There was no double booking at any time |
-| A reservation could slip in while maintenance of the same device started | Both take one advisory lock per device: maintenance alone, reservations shared, so students do not wait for each other (#174) |
+| A reservation could slip in while maintenance of the same resource started | Both take one advisory lock per resource: maintenance alone, reservations shared, so students do not wait for each other (#174) |
 
 **Evidence:** `ConcurrencyTests` sends 20 parallel requests: one succeeds, 19 get 409, and an SQL query finds no overlap.
 
@@ -89,6 +89,7 @@ We know these limits and accept them for `v1.0.0`:
 | Limit | Effect | Next step |
 |---|---|---|
 | The job that completes past office-hour and support appointments (ADR-0003, section 4) is not implemented | These appointments stay `APPROVED` after their end time | Same pattern as `NoShowJob` |
+| The API does not return `hostName` and `studentName` (FR-M4-05, FR-M4-06) | Lists show a short id, for example "Student 00000000", instead of the name | An `IUserDirectory` contract in M1 that M3 and M4 use to look up names |
 | A handover code issued just before maintenance starts stays valid until it expires (15 minutes by default) | The device could still be checked out in that time | Check maintenance at check-in too |
 | E-mail queue and login counters are in memory | They are lost at a restart, and a second API instance would not share them | Outbox table; shared counters if there is more than one instance |
 | 14 of 25 E2E scenarios are not automated | The rules are tested at integration level, not through the browser | Automate them after the release |
@@ -121,5 +122,7 @@ We know these limits and accept them for `v1.0.0`:
 | 1–2 | Modular monolith and contracts | Diagram, `ModuleBoundaryTests` |
 | 2–4 | No double booking: check, constraint, 409 | Section 3; reserve the same device and time twice, the second request gets 409 |
 | 4–5 | Quality evidence and known limits | Sections 4 and 5 |
+
+Before the demo, prepare a student who already has a lab approval and a training: a training can be recorded only after its slot has started (US-14).
 
 For the demo, set `LOGIN_PERMIT_LIMIT=1000` in `.env`; otherwise the sixth login within a minute gets 429.
