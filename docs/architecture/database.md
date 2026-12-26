@@ -349,7 +349,7 @@ ALTER TABLE booking.reservations
 | `resource_id WITH =` | Same device/room (LAB) or same slot (APPOINTMENT). |
 | `period WITH &&` | Time ranges overlap. Ranges are half-open `[start, end)`, so 10:00–11:00 and 11:00–12:00 **do not** overlap (US-07). |
 | `WHERE status IN (…)` | Only active reservations block a time. A `CANCELLED`, `REJECTED`, `COMPLETED` or `NO_SHOW` interval can be booked again immediately. |
-| Error mapping | M2 first checks with a query and returns `409 SLOT_UNAVAILABLE`. If two requests still pass the check together, PostgreSQL rejects the second with SQLSTATE `23P01` (exclusion violation); the API maps it to the same 409. |
+| Error mapping | M2 first checks with a query and returns `409 SLOT_UNAVAILABLE`. If two requests still pass the check together, PostgreSQL rejects the second with SQLSTATE `23P01` (exclusion violation), or with `40P01` when parallel overlapping inserts wait for each other (deadlock); the API maps both to the same 409. |
 | Test | Integration test with Testcontainers: two parallel `POST /reservations` for the same interval → exactly one 201 and one 409, one row in the table (`docs/test-plan.md`). |
 
 Rules that span more than one table are enforced by the API, not by a constraint: one appointment per student per staff member per day (M4 `IEligibilityPolicy`), active lab approval and training before a lab reservation (M3 `IEligibilityPolicy`), and no overlapping schedules for the same host (`409 SCHEDULE_OVERLAP`).

@@ -52,10 +52,12 @@ internal sealed partial class BookingEngine(
             // One SaveChanges = one transaction for both rows (or the caller's IUnitOfWork transaction).
             await db.SaveChangesAsync(ct);
         }
-        catch (DbUpdateException e) when (e.InnerException is PostgresException { SqlState: PostgresErrorCodes.ExclusionViolation })
+        catch (Exception e) when (e.GetBaseException() is PostgresException { SqlState: PostgresErrorCodes.ExclusionViolation or PostgresErrorCodes.DeadlockDetected })
         {
             // Second check: a parallel request took the interval between our SELECT and INSERT.
-            // The EXCLUDE constraint rejected this insert (23P01); nothing was written.
+            // The EXCLUDE constraint rejected this insert (23P01), or parallel overlapping inserts waited for each
+            // other in a circle and PostgreSQL cancelled this one (40P01). Nothing was written in both cases.
+            // GetBaseException: EF wraps 40P01 in one more exception, because it counts as a transient error.
             db.Entry(history).State = EntityState.Detached;
             db.Entry(reservation).State = EntityState.Detached;
             throw SlotUnavailable();
