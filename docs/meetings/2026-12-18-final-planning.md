@@ -26,7 +26,7 @@ Melih proposed a short planning and offered, as Product Owner, to write the E2E 
 | D2 | US-16 moves to Melih and US-22 to Mürsel (both Issues edited) | Team plan; Melih 23:51 |
 | D3 | The work that others depend on comes first: E2E scenarios (#138), Playwright setup (#139) and the first SonarQube scan (#140), all by 20 December (Sprint 3 action R7) | Sıla, 19 Dec 23:11 |
 | D4 | US-16 follows the backlog and FR-M3-11: future `PENDING`/`APPROVED` reservations of the device become `CANCELLED`, their owners get `RESERVATION_CANCELLED`, the response returns the number of cancelled reservations, and a new request for a device in maintenance gets 409. Melih adds a method to `IBookingEngine`; Mürsel reviews it as owner of M2 | Melih, 23:51 |
-| D5 | Merge rule from the plan: the pull request owner merges after the approval; if the owner has not merged 12 hours after the approval, the reviewer may merge (Sprint 3 action R5, now in [git-flow.md](../sprint1/git-flow.md#3-from-issue-to-merge)) | Team plan |
+| D5 | Merge rule from the plan: the pull request owner merges after the approval; if the owner has not merged 12 hours after the approval, the reviewer may merge (Sprint 3 action R5; the final rule in [git-flow.md](../sprint1/git-flow.md#3-from-issue-to-merge) has no 12-hour limit) | Team plan |
 
 ## Plan
 

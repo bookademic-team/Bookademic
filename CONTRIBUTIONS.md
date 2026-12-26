@@ -6,15 +6,15 @@ Every item below links to its GitHub record. The newest sprint comes first.
 
 ## Final – Quality and release
 
-Release: `v1.0.0` · Milestone: [Final](https://github.com/bookademic-team/Bookademic/milestone/4) · Counts cover the pull requests merged into `develop` for the Final sprint up to the submission (#146 … #185, 33 pull requests). Commits are the commits of those pull requests without merge commits. Reviews count the pull requests a member approved or asked to change. The pull request of this record (#183) and the release pull request are not counted.
+Release: `v1.0.0` · Milestone: [Final](https://github.com/bookademic-team/Bookademic/milestone/4) · Counts cover the pull requests merged into `develop` for the Final sprint up to the submission (#146 … #186, 34 pull requests). Commits are the commits of those pull requests without merge commits. Reviews count the pull requests a member approved or asked to change. The pull request of this record (#183) and the release pull request are not counted.
 
 ### Summary
 
 | Member | Role | Stories and tasks | Commits | PRs merged | PRs reviewed |
 |---|---|---|:-:|:-:|:-:|
-| Melih Adıgüzel | Product Owner & Requirements Engineer | US-16, E2E acceptance scenarios, SRS updates, demo rehearsal | 14 | 7 | 9 |
+| Melih Adıgüzel | Product Owner & Requirements Engineer | US-16, E2E acceptance scenarios, SRS updates, demo rehearsal | 14 | 7 | 10 |
 | Sıla Yıldırım | Scrum Master & Agile Process Coach | US-05, US-23, Final plan and records | 4 | 2 | 0 |
-| Mürsel Debbağ | Lead Software Architect & Technical Lead | US-22, ADR-0006, ADR-0008, theme, code review, release | 17 | 11 | 9 |
+| Mürsel Debbağ | Lead Software Architect & Technical Lead | US-22, ADR-0006, ADR-0008, theme, code review, defense document, release | 19 | 12 | 9 |
 | Muhammed Mirac Kocadağ | Quality Assurance & Test Automation Engineer | US-15, Playwright E2E in CI, Final test report | 6 | 4 | 10 |
 | Mehmet Çalışkan | DevOps & CI/CD Infrastructure Engineer | US-03, SonarQube and technical-debt report, code style checks | 22 | 5 | 5 |
 | Emir Altunbulak | Implementation & Integration Engineer | US-10, US-21, US-17 semester-end fix | 12 | 4 | 5 |
@@ -48,7 +48,7 @@ Release: `v1.0.0` · Milestone: [Final](https://github.com/bookademic-team/Booka
 
 **Reviews given**
 
-- [#148](https://github.com/bookademic-team/Bookademic/pull/148), [#151](https://github.com/bookademic-team/Bookademic/pull/151), [#154](https://github.com/bookademic-team/Bookademic/pull/154), [#162](https://github.com/bookademic-team/Bookademic/pull/162), [#169](https://github.com/bookademic-team/Bookademic/pull/169), [#173](https://github.com/bookademic-team/Bookademic/pull/173), [#174](https://github.com/bookademic-team/Bookademic/pull/174), [#176](https://github.com/bookademic-team/Bookademic/pull/176), [#178](https://github.com/bookademic-team/Bookademic/pull/178) (all approved)
+- [#148](https://github.com/bookademic-team/Bookademic/pull/148), [#151](https://github.com/bookademic-team/Bookademic/pull/151), [#154](https://github.com/bookademic-team/Bookademic/pull/154), [#162](https://github.com/bookademic-team/Bookademic/pull/162), [#169](https://github.com/bookademic-team/Bookademic/pull/169), [#173](https://github.com/bookademic-team/Bookademic/pull/173), [#174](https://github.com/bookademic-team/Bookademic/pull/174), [#176](https://github.com/bookademic-team/Bookademic/pull/176), [#178](https://github.com/bookademic-team/Bookademic/pull/178), [#186](https://github.com/bookademic-team/Bookademic/pull/186) (all approved)
 
 ### Sıla Yıldırım
 
@@ -83,11 +83,11 @@ Release: `v1.0.0` · Milestone: [Final](https://github.com/bookademic-team/Booka
 **Final work**
 
 - Code review of `develop` (21 December): 14 findings with owners; fixed the eligibility on the reservation's last day, no approval after the start and the expiry of old requests (#161)
-- ADR-0008: separate `NO_SHOW` status for approved lab reservations that are never picked up, with the job that closes them (replaces ADR-0005)
+- ADR-0008: separate `NO_SHOW` status for approved lab reservations that are never picked up (replaces ADR-0005)
 - US-22 help appointment from a lab reservation: *Get help* on an own approved or checked-in reservation, support slot with the related reservation, shown on *Today's appointments*
 - ADR-0006 login rate limiting: 5 attempts per minute per IP, then 429
 - Graphite and teal theme with dark mode and the logo; home overview for each role; weekly view of *My office hours*; cancelled office hours hidden on the home page
-- No reservation or handover during maintenance (#157); 409 instead of 500 when parallel requests deadlock (#182); merge order of the last-day pull requests; READMEs and release `v1.0.0`
+- No reservation or handover during maintenance (#157); 409 instead of 500 when parallel requests deadlock (#182); merge order of the last-day pull requests; architectural defense document; READMEs and release `v1.0.0`
 
 **Issues**
 
@@ -106,6 +106,7 @@ Release: `v1.0.0` · Milestone: [Final](https://github.com/bookademic-team/Booka
 - [#178](https://github.com/bookademic-team/Bookademic/pull/178) Hide cancelled office hours on home (#175)
 - [#182](https://github.com/bookademic-team/Bookademic/pull/182) Return 409 when parallel requests deadlock (#11, Sprint 3 action R8)
 - [#185](https://github.com/bookademic-team/Bookademic/pull/185) Update the READMEs for `v1.0.0` (#145)
+- [#186](https://github.com/bookademic-team/Bookademic/pull/186) Architectural defense document (#143)
 
 **Reviews given**
 
@@ -118,7 +119,7 @@ Release: `v1.0.0` · Milestone: [Final](https://github.com/bookademic-team/Booka
 **Final work**
 
 - Playwright setup: E2E tests against `docker compose up --build`, a setup project with the demo data, run categories, and the *E2E (Playwright)* job in CI
-- US-15 handover code, check-in and return: one-time 6-digit code, blocked after 5 wrong attempts, `CHECKED_IN` and `COMPLETED`, *Hand over* and *Record return* on *Lab requests*
+- US-15 handover code, check-in and return: one-time 6-digit code, blocked after 5 wrong attempts, `CHECKED_IN` and `COMPLETED`, *Hand over* and *Record return* on *Lab requests*; the no-show job of ADR-0008
 - E2E stability: wait until the select list is closed; `E2E_RUN_CATEGORY` for the US-10 test
 - Final integration and E2E test report: 987 of 987 backend and 11 of 11 E2E tests, coverage per module, the `ConcurrencyTests` failures
 - Reviews of the E2E scenarios, US-16, ADR-0008, the SRS changes and *My office hours*

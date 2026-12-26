@@ -17,11 +17,11 @@ The three questions were: *What went well? What was hard or could have been bett
 | Measure | Value |
 | --- | --- |
 | Should stories | 8 of 8 merged into `develop` (US-03, US-05, US-10, US-15, US-16, US-21, US-22, US-23), plus US-17 and US-18 fixes |
-| Pull requests merged into `develop` | 33 (#146 … #185, without this record's #183), all with at least one approving review |
+| Pull requests merged into `develop` | 34 (#146 … #186, without this record's #183), all with at least one approving review |
 | Tests | 987 of 987 backend tests and 11 of 11 E2E tests passed – see the [Final test report](../test-plan.md) (#181) |
 | Line coverage | 98.0 % unit + integration (CI gate 50 %); 68.2 % unit tests only (course requirement 50 %) |
 | Quality | SonarQube Cloud on every pull request, warnings as errors and `dotnet format` in CI, [technical-debt report](../quality/technical-debt.md) |
-| Reviews | Mirac 10, Melih 9, Mürsel 9, Emir 5, Mehmet 5, Sıla 0 pull requests reviewed (approve or request changes) |
+| Reviews | Mirac 10, Melih 10, Mürsel 9, Emir 5, Mehmet 5, Sıla 0 pull requests reviewed (approve or request changes) |
 
 ## Answers
 
@@ -65,7 +65,7 @@ The three questions were: *What went well? What was hard or could have been bett
 
 | Theme | Named by | Example |
 | --- | --- | --- |
-| **Pull requests piled up in the last two days** | Melih, Mürsel, Mirac, Mehmet, Emir | 16 pull requests merged on 23 December between 22:06 and 00:48 |
+| **Pull requests piled up in the last two days** | Melih, Mürsel, Mirac, Mehmet, Emir | 16 pull requests merged between 22:06 on 23 December and 03:48 on 24 December |
 | **Conflicts in the same shared files** | Mürsel, Mehmet, Emir | `openapi.yaml`, `story-mapping.md`, README (#162, #171); `ApiFactory.cs`, `BookingModule.cs`, `appsettings.json` (#161, #169) |
 | **Unstable tests cost time** | Mürsel, Mehmet, Melih | `ConcurrencyTests` deadlock (three times in the Final sprint, fixed in #182); E2E close to midnight; the US-18 test on Mondays 10:00–12:00 |
 | **Reviews caught real problems** | Melih, Mürsel, Mehmet, Mirac | Two SRS errors, the E2E error in #162, the #161 test, the notes on #174 and #176 |
