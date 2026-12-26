@@ -34,7 +34,7 @@ Release: `v1.0.0` · Milestone: [Final](https://github.com/bookademic-team/Booka
 
 **Issues**
 
-- [#138](https://github.com/bookademic-team/Bookademic/issues/138) E2E acceptance scenarios, [#20](https://github.com/bookademic-team/Bookademic/issues/20) US-16, [#60](https://github.com/bookademic-team/Bookademic/issues/60) SRS
+- [#138](https://github.com/bookademic-team/Bookademic/issues/138) E2E acceptance scenarios, [#20](https://github.com/bookademic-team/Bookademic/issues/20) US-16, [#60](https://github.com/bookademic-team/Bookademic/issues/60) SRS, [#157](https://github.com/bookademic-team/Bookademic/issues/157) maintenance race and room wording from the US-16 review (closed by #174)
 
 **Pull requests (authored, merged)**
 
