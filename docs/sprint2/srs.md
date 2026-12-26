@@ -7,7 +7,7 @@
 | Owner | Melih (Product Owner & Requirements Engineer) |
 | Reviewer | Mirac (QA): testability of every requirement |
 | Issue | [#60](https://github.com/bookademic-team/Bookademic/issues/60) |
-| Baseline | OpenAPI contract v0.2.6, [`vision.md`](../sprint1/vision.md), [Sprint 2 backlog](backlog.md), [ADR-0001](../adr/0001-tech-stack.md) |
+| Baseline | OpenAPI contract v0.2.7, [`vision.md`](../sprint1/vision.md), [Sprint 2 backlog](backlog.md), [ADR-0001](../adr/0001-tech-stack.md) |
 
 ---
 
@@ -40,7 +40,7 @@ Out of scope for this release (from [`vision.md` §3.2](../sprint1/vision.md)): 
 
 ### 1.3 Definitions, acronyms and abbreviations
 
-Names below follow the shared glossary of the Sprint 2 plan, taken from OpenAPI v0.2.3 (unchanged up to v0.2.6) and ADR-0001. All documents use them unchanged.
+Names below follow the shared glossary of the Sprint 2 plan, taken from OpenAPI v0.2.3 (unchanged up to v0.2.7) and ADR-0001. All documents use them unchanged.
 
 | Term | Meaning |
 |---|---|
@@ -74,8 +74,8 @@ Names below follow the shared glossary of the Sprint 2 plan, taken from OpenAPI 
 | R1 | [Project proposal](../sprint1/proposal.md) |
 | R2 | [System vision and boundaries](../sprint1/vision.md) |
 | R3 | [Product backlog – Sprint 2](backlog.md) (Sprint 1 version: [`sprint1/backlog.md`](../sprint1/backlog.md)) |
-| R4 | [OpenAPI contract v0.2.6](../api/openapi.yaml) and [story mapping](../api/story-mapping.md) |
-| R5 | [ADR-0001 Technology stack](../adr/0001-tech-stack.md), [ADR-0002 JWT authentication](../adr/0002-authentication-with-jwt.md), [ADR-0003 Notification events and appointment completion](../adr/0003-notification-events-and-appointment-completion.md) |
+| R4 | [OpenAPI contract v0.2.7](../api/openapi.yaml) and [story mapping](../api/story-mapping.md) |
+| R5 | [ADR-0001 Technology stack](../adr/0001-tech-stack.md), [ADR-0002 JWT authentication](../adr/0002-authentication-with-jwt.md), [ADR-0003 Notification events and appointment completion](../adr/0003-notification-events-and-appointment-completion.md), [ADR-0006 Throttling failed logins](../adr/0006-login-rate-limiting.md), [ADR-0008 Separate `NO_SHOW` status](../adr/0008-no-show-status.md) |
 | R6 | [Screen list and flow](../ui-screens.md); [Figma prototypes](ui-prototypes.md) |
 | R7 | [Non-functional requirements](nfr.md) |
 | R8 | [C4 model](../architecture/c4.md), [UML](../architecture/uml.md), [database schema](../architecture/database.md), [deployment](../architecture/deployment.md) |
@@ -105,7 +105,7 @@ Names below follow the shared glossary of the Sprint 2 plan, taken from OpenAPI 
 | C7 | **`NO_SHOW` status** ([ADR-0008](../adr/0008-no-show-status.md), supersedes ADR-0005): an `APPROVED` lab reservation that has started and was never checked in becomes `NO_SHOW` instead of `COMPLETED`. It is final and not active, so the device is free again. Set only by the system (US-15 job); no notification. | FR-M2-08, FR-M3-10; US-08, US-15, US-05 | Added in the Final sprint (#153); OpenAPI raised to v0.2.4 (additive). |
 | C8 | **Account changes in the Final sprint:** login is limited to 5 attempts per minute from one IP address, successful ones included; the next attempt gets `429 TOO_MANY_REQUESTS` with `Retry-After` ([ADR-0006](../adr/0006-login-rate-limiting.md)). The role screen lists accounts with `GET /admin/users`, and an admin cannot change their own role, so at least one `ADMIN` always remains. | FR-M1-03, FR-M1-05; US-02, US-03 | Added in the Final sprint (#171, #162); OpenAPI v0.2.6 and v0.2.5 (additive). |
 | C9 | **Booking changes from the Final code review:** the lab approval and the training authorisation must still be valid on the last day of the reservation, not only today; a `PENDING` request whose start time has passed can no longer be approved and is closed by the system as `CANCELLED` (cause `EXPIRED`, owner notified with `RESERVATION_CANCELLED`). | FR-M2-03, FR-M2-07, FR-M2-08; US-06, US-08 | Added in the Final sprint (#161); no contract change. |
-| C10 | **Lab changes in the Final sprint:** a handover code is blocked after 5 wrong attempts, and a new code replaces it; no handover code is issued while the device is in maintenance (`409 RESOURCE_IN_MAINTENANCE`). | FR-M3-09, FR-M3-10; US-15, US-16 | Added in the Final sprint (#169, #174); the 409 is in OpenAPI v0.2.6. |
+| C10 | **Lab and office-hour changes in the Final sprint:** a handover code is blocked after 5 wrong attempts, and a new code replaces it; no handover code is issued while the device is in maintenance (`409 RESOURCE_IN_MAINTENANCE`); a slot of a cancelled day is returned with `cancelled = true`. | FR-M3-09, FR-M3-10, FR-M4-07; US-15, US-16, US-20 | Added in the Final sprint (#169, #174, #178); the 409 is in OpenAPI v0.2.6, `Slot.cancelled` in v0.2.7 (additive). |
 
 ---
 
@@ -189,7 +189,7 @@ Self-registration creates only `STUDENT` accounts; staff roles are assigned by a
 | A4 | Office-hour appointments are approved automatically when the slot is free; lab reservations are approved by a research assistant. |
 | A5 | Users have a modern desktop browser and access to their school mailbox. |
 | A6 | The SMTP service is available in production; in development Mailpit captures all mail. E-mail failure never blocks a booking (FR-M1-10). |
-| A7 | Server clocks are synchronised. Timestamps are stored in UTC; every "today", "same day" or date comparison uses the calendar date in Europe/Istanbul (FR-M3-05, FR-M4-04, FR-M4-07). |
+| A7 | Server clocks are synchronised. Timestamps are stored in UTC; every "today", "same day" or date comparison uses the calendar date in Europe/Istanbul (FR-M2-03, FR-M3-05, FR-M4-04, FR-M4-07). |
 | A8 | The lab is open Monday to Friday, 08:00–18:00 Europe/Istanbul time. The usage report measures the utilisation of a resource against these opening hours (FR-M1-09, C6). |
 
 ### 2.7 User evidence (student survey)
@@ -230,7 +230,7 @@ Every FR is linked to exactly one user story; every user story has at least one 
 | FR-M1-04 | The system shall enforce role-based access on every endpoint: a missing, invalid or expired token returns `401 UNAUTHORIZED`; a valid token with a role that is not allowed returns `403 FORBIDDEN`. `GET /users/me` shall return the caller's `User` so the Web App can route to the role's home page. | US-02 | Must | 3 |
 | FR-M1-05 | The system shall let an `ADMIN` change the role of a user with `PUT /admin/users/{userId}/role`. A value outside `Role` returns `400 VALIDATION_ERROR`, an unknown user `404 NOT_FOUND`, any other caller `403 FORBIDDEN`. An admin cannot change their own role (`400 VALIDATION_ERROR`), so at least one `ADMIN` always remains. `GET /admin/users` shall list the accounts for this screen, ordered by full name, at most 200, with an optional `search` on name or e-mail (C8). | US-03 | Should | Final |
 | FR-M1-06 | The system shall record every role change in an audit log with the target user, old role, new role, the admin who made the change and the time (`AuditLog`, table `identity.audit_log`). | US-03 | Should | Final |
-| FR-M1-07 | The system shall create an in-app `Notification` for the affected user on these events: reservation approved (`RESERVATION_APPROVED`), rejected (`RESERVATION_REJECTED`), cancelled by someone else or by maintenance (`RESERVATION_CANCELLED`), office hour cancelled (`OFFICE_HOUR_CANCELLED`), appointment redirected (`APPOINTMENT_REDIRECTED`), training granted (`TRAINING_GRANTED`). A failure to create a notification shall be logged and shall not roll back the business operation. | US-04 | Must | 3 |
+| FR-M1-07 | The system shall create an in-app `Notification` for the affected user on these events: reservation approved (`RESERVATION_APPROVED`), rejected (`RESERVATION_REJECTED`), cancelled by someone else, by maintenance or because the request expired (`RESERVATION_CANCELLED`, C9), office hour cancelled (`OFFICE_HOUR_CANCELLED`), appointment redirected (`APPOINTMENT_REDIRECTED`), training granted (`TRAINING_GRANTED`). A failure to create a notification shall be logged and shall not roll back the business operation. | US-04 | Must | 3 |
 | FR-M1-08 | `GET /notifications` shall return only the caller's notifications, newest first, each with `type`, `message`, related `reservationId`, `createdAt` and `read`. | US-04 | Must | 3 |
 | FR-M1-09 | `GET /reports/usage?from=&to=` shall return, for the date range, per resource the `utilisationRate` (0–1), `reservationCount` and `cancellationCount`, and per schedule the `slotCount`, `bookedCount` and `cancelledCount`. Only `SECRETARY` and `ADMIN` may call it (otherwise `403 FORBIDDEN`); `from` after `to` returns `400 VALIDATION_ERROR`. `utilisationRate` is the time of a resource's used reservations (approved, checked in or completed) inside the opening hours of the range (A8) divided by those opening hours, at most 1 (C6). | US-05 | Should | Final |
 | FR-M1-10 | For every event in FR-M1-07 the system shall also send an e-mail to the affected user through the SMTP service (Mailpit in development). A send failure shall be logged and shall not roll back the business operation or the in-app notification. | US-23 | Should | Final |
@@ -277,7 +277,7 @@ Every FR is linked to exactly one user story; every user story has at least one 
 | FR-M4-04 | Booking a slot that is already taken returns `409 SLOT_UNAVAILABLE`; a second appointment of the same student with the same host on the same day (date in Europe/Istanbul) returns `409 DAILY_APPOINTMENT_LIMIT`, where only `APPROVED` appointments count (a `CANCELLED` one does not); a slot whose start time has passed returns `400 INVALID_INTERVAL` (C1). | US-18 | Must | 3 |
 | FR-M4-05 | `GET /appointments/my` shall return the calling student's own appointments, filterable by `from`, `to` and `status`, with host name, topic, location and status. | US-18 | Must | 3 |
 | FR-M4-06 | `GET /appointments/incoming?date=` shall return the appointments of the caller's own schedules (`INSTRUCTOR` or `RESEARCH_ASSISTANT`) for that day, in time order, with student name and topic; cancelled appointments are included and marked by `status`. Other roles get `403 FORBIDDEN`. | US-19 | Must | 3 |
-| FR-M4-07 | A `SECRETARY`, an `ADMIN` or the schedule's host shall cancel a schedule for one date (date in Europe/Istanbul) with `POST /office-hours/{scheduleId}/cancellations` (`date`, `reason` 5–500 characters, required). A date before today returns `400 VALIDATION_ERROR`; today is allowed. All `APPROVED` appointments of that schedule on that date that have not started yet become `CANCELLED`, each affected student receives an `OFFICE_HOUR_CANCELLED` notification, and the response contains the numbers of cancelled appointments and notified students. Any other caller gets `403 FORBIDDEN`. | US-20 | Must | 3 |
+| FR-M4-07 | A `SECRETARY`, an `ADMIN` or the schedule's host shall cancel a schedule for one date (date in Europe/Istanbul) with `POST /office-hours/{scheduleId}/cancellations` (`date`, `reason` 5–500 characters, required). A date before today returns `400 VALIDATION_ERROR`; today is allowed. All `APPROVED` appointments of that schedule on that date that have not started yet become `CANCELLED`, each affected student receives an `OFFICE_HOUR_CANCELLED` notification, and the response contains the numbers of cancelled appointments and notified students. The slots of that date that have not started yet are returned with `cancelled = true` by `GET /office-hours/{scheduleId}/slots` (C10). Any other caller gets `403 FORBIDDEN`. | US-20 | Must | 3 |
 | FR-M4-08 | An `INSTRUCTOR` shall redirect an appointment of their own schedule to a free slot of a `SUPPORT` schedule with `POST /appointments/{appointmentId}/redirect` (`targetSlotId`, optional `note` ≤ 500). The old appointment becomes `CANCELLED`, a new appointment with the same topic is created (`201`), and the student receives an `APPOINTMENT_REDIRECTED` notification. A target slot that is not free returns `409 NO_AVAILABLE_SLOT`. | US-21 | Should | Final |
 | FR-M4-09 | A `STUDENT` shall open a help appointment in a `SUPPORT` slot with `POST /appointments` and `relatedReservationId`. The referenced reservation must be the student's own lab reservation in status `APPROVED` or `CHECKED_IN`, otherwise `403 FORBIDDEN`; its resource and time are attached to the appointment automatically. | US-22 | Should | Final |
 
@@ -434,7 +434,7 @@ Additional data rules:
 
 ### 6.2 Software interfaces (REST API)
 
-- The REST API is specified in [`openapi.yaml`](../api/openapi.yaml) (OpenAPI 3.1, v0.2.6, which includes the C1, C5, C7 and C8 rules and the maintenance `409` of C10): 36 operations, every one linked to a story by `x-story` ([story mapping](../api/story-mapping.md)).
+- The REST API is specified in [`openapi.yaml`](../api/openapi.yaml) (OpenAPI 3.1, v0.2.7, which includes the C1, C5, C7 and C8 rules, the maintenance `409` and `Slot.cancelled` of C10): 36 operations, every one linked to a story by `x-story` ([story mapping](../api/story-mapping.md)).
 - JSON over HTTP, base path `/api/v1`, JWT Bearer authentication.
 - Errors: `application/problem+json` (RFC 9457) with `title`, `status`, `code`, `detail` and optional field `errors`.
 - During frontend development the contract is served by the Prism mock server.
@@ -473,7 +473,7 @@ Endpoints are written as in the contract; screens as in [`ui-screens.md`](../ui-
 | FR-M1-04 | US-02 | UC-8 | `GET /users/me` (and every protected endpoint) | SCR-01 (role routing, 403 page) |
 | FR-M1-05 | US-03 | UC-8 | `GET /admin/users`, `PUT /admin/users/{userId}/role` | SCR-09 |
 | FR-M1-06 | US-03 | UC-8 | `PUT /admin/users/{userId}/role` | SCR-09 |
-| FR-M1-07 | US-04 | UC-2, UC-3, UC-4, UC-5, UC-6 | Server-side, triggered by `approveReservation`, `rejectReservation`, `cancelOfficeHourDay`, `redirectAppointment`, `grantTrainingAuthorization`, `startMaintenance` | CMP-01 |
+| FR-M1-07 | US-04 | UC-2, UC-3, UC-4, UC-5, UC-6 | Server-side, triggered by `approveReservation`, `rejectReservation`, `cancelOfficeHourDay`, `redirectAppointment`, `grantTrainingAuthorization`, `startMaintenance`, and by the job that closes expired `PENDING` requests (C9) | CMP-01 |
 | FR-M1-08 | US-04 | UC-2, UC-3, UC-4, UC-5, UC-6 | `GET /notifications` | CMP-01 |
 | FR-M1-09 | US-05 | UC-7 | `GET /reports/usage` | SCR-09 |
 | FR-M1-10 | US-23 | UC-4 (and UC-2, UC-3, UC-5, UC-6) | No endpoint: SMTP e-mail from the same events as FR-M1-07 | No screen: e-mail in the user's mailbox (Mailpit in development) |
@@ -541,7 +541,7 @@ Endpoints are written as in the contract; screens as in [`ui-screens.md`](../ui-
 
 ### 8.3 Endpoint coverage
 
-All 36 operations of OpenAPI v0.2.6 appear in Section 8.1:
+All 36 operations of OpenAPI v0.2.7 appear in Section 8.1:
 
 | Module | Operations |
 |---|---|
