@@ -2,7 +2,7 @@
 
 **A project support platform for university departments.** Bookademic manages, in a single flow, the two scarce resources a project student needs: the instructor's time and the laboratory.
 
-> SENG 321 – Software Engineering Project · Fall 2026 · Current sprint: **Sprint 3 – MVP & CI/CD** (release `v0.3.0-sprint3`; previous release `v0.2.0-sprint2`)
+> SENG 321 – Software Engineering Project · Fall 2026 · Current sprint: **Final** (release `v1.0.0`; previous release `v0.3.0-sprint3`)
 
 [![CI](https://github.com/bookademic-team/Bookademic/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/bookademic-team/Bookademic/actions/workflows/ci.yml?query=branch%3Adevelop)
 
@@ -80,7 +80,7 @@ The first build downloads the .NET SDK and npm packages and takes a few minutes;
 | Mailpit (dev inbox) | http://localhost:8025 | SMTP on port `1025` |
 | PostgreSQL | `localhost:5432` | Database, user and password `bookademic` |
 
-**Settings (`.env`).** `docker-compose.yml` reads `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` and `JWT_SIGNING_KEY` from `.env`; every variable is listed with a development default in [`.env.example`](.env.example). These are development values only: never commit a real `.env` file or a real key. All variables are described in the [deployment view](docs/architecture/deployment.md#3-environment-variables).
+**Settings (`.env`).** `docker-compose.yml` reads `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `JWT_SIGNING_KEY` and `LOGIN_PERMIT_LIMIT` from `.env`; every variable is listed with a development default in [`.env.example`](.env.example). These are development values only: never commit a real `.env` file or a real key. All variables are described in the [deployment view](docs/architecture/deployment.md#3-environment-variables).
 
 **Useful commands**
 
@@ -118,7 +118,7 @@ The contract can also be viewed in [Swagger Editor](https://editor.swagger.io/) 
 | Department Secretary | `demo.secretary1@ankarabilim.edu.tr` | Mert Sekreter |
 | Admin | `demo.admin@ankarabilim.edu.tr` | Admin Demo |
 
-New students can also register themselves at `/register` with an address of the school domain (`@ankarabilim.edu.tr`, setting `Identity:AllowedEmailDomains`); they get the Student role. Other roles exist only as seeded accounts.
+New students can also register themselves at `/register` with an address of the school domain (`@ankarabilim.edu.tr`, setting `Identity:AllowedEmailDomains`); they get the Student role. An admin can give a registered user another role at `/admin/users` (US-03); the user logs in again to use it.
 
 ## Demo journey (Sprint 3 MVP)
 
@@ -151,6 +151,7 @@ dotnet test                                                      # all test proj
 dotnet test tests/Bookademic.Tests/Bookademic.Tests.csproj       # unit tests only, no Docker needed
 cd ../web
 npm ci && npm run lint && npm run build                          # web checks
+npm run e2e                                                      # E2E tests against a running docker compose, see web/README.md
 ```
 
 | Test project | What it checks |
@@ -158,11 +159,13 @@ npm ci && npm run lint && npm run build                          # web checks
 | `backend/tests/Bookademic.Tests` | Unit tests of the rules of each story (main coverage source) |
 | `backend/tests/Bookademic.IntegrationTests` | API endpoints against a real PostgreSQL 17 container (Testcontainers), incl. concurrent reservations |
 | `backend/tests/Bookademic.ArchitectureTests` | Module boundary rules (ArchUnitNET) |
+| `web/e2e` | User journeys in the browser against the whole system (Playwright), see the [E2E scenarios](docs/test/e2e-scenarios.md) |
 
 **Continuous integration (EN-04).** The [CI workflow](.github/workflows/ci.yml) runs on every pull request and push to `develop` and `main`:
 
-- **Backend:** restore, build, unit, integration and architecture tests, merged coverage report, and a **line-coverage gate of 50 %** (unit and integration tests; the API host and the `*.Contracts` projects are excluded, see [`.github/coverlet.runsettings`](.github/coverlet.runsettings)). The check fails when coverage is below 50 %.
+- **Backend:** restore, build (warnings are errors), code style check (`dotnet format`), unit, integration and architecture tests, merged coverage report, and a **line-coverage gate of 50 %** (unit and integration tests; the API host and the `*.Contracts` projects are excluded, see [`.github/coverlet.runsettings`](.github/coverlet.runsettings)). The check fails when coverage is below 50 %.
 - **Web:** `npm ci`, lint and build.
+- **E2E:** Playwright tests against `docker compose up --build`; the HTML report is the artifact `playwright-report`.
 
 | Where | Link |
 |---|---|
@@ -249,12 +252,14 @@ The test strategy, levels and quality gates are described in the [Test Plan](doc
 │   ├── api/              # openapi.yaml and story mapping
 │   ├── architecture/     # C4, deployment, UML, database schema, sequence diagrams
 │   ├── meetings/         # meeting notes and stand-up records
+│   ├── quality/          # technical-debt report
 │   ├── sprint1/          # proposal, vision, backlog, survey, RACI, Git-Flow
 │   ├── sprint2/          # SRS, refined backlog, non-functional requirements
+│   ├── test/             # E2E scenarios
 │   ├── test-plan.md
 │   └── ui-screens.md
 ├── .github/              # CI workflow, coverage settings, issue and pull request templates
-├── .env.example          # default settings for docker compose (database, JWT key)
+├── .env.example          # default settings for docker compose (database, JWT key, login limit)
 ├── CONTRIBUTIONS.md      # individual contributions with GitHub links
 ├── docker-compose.yml
 ├── LICENSE
