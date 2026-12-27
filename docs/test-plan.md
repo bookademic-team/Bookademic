@@ -247,7 +247,7 @@ Acceptance criterion: two concurrent requests for the same interval → exactly 
 |---|---|---|
 | `Insert_blocked_by_an_uncommitted_overlap_gets_409_from_the_constraint` | Another transaction holds an uncommitted overlapping row. The engine's first check cannot see it, its INSERT waits on the `EXCLUDE` constraint, and after the other transaction commits it fails with SQLSTATE `23P01` → `409 SLOT_UNAVAILABLE`. The test waits until PostgreSQL reports the engine as blocked, so the 409 can only come from the constraint. | Pass |
 | `Insert_waits_and_succeeds_when_the_overlapping_transaction_rolls_back` | Same set-up, the other transaction rolls back → the waiting INSERT succeeds. | Pass |
-| `A_deadlock_between_parallel_inserts_is_409_too` | Parallel overlapping inserts can wait for each other. PostgreSQL then cancels one with `40P01`; the engine returns the same `409 SLOT_UNAVAILABLE`, not a 500. | Added in Sprint 4 |
+| `A_deadlock_between_parallel_inserts_is_409_too` | Parallel overlapping inserts can wait for each other. PostgreSQL then cancels one with `40P01`; the engine returns the same `409 SLOT_UNAVAILABLE`, not a 500. | Pass (added in the Final sprint, #182) |
 | `After_a_23P01_the_same_scope_can_create_another_reservation` | The engine stays usable after a constraint violation. | Pass |
 | `Twenty_parallel_POSTs_for_the_same_interval_give_one_201_and_nineteen_409` | 20 students with valid approvals send `POST /api/v1/reservations` for the same device and interval at the same moment → exactly 1 × `201`, 19 × `409 SLOT_UNAVAILABLE`; an SQL check finds no overlapping active rows. | Pass |
 | `Twenty_parallel_engine_calls_with_shifted_overlapping_intervals_leave_no_overlap` | 20 parallel engine calls with shifted, overlapping intervals → no two active reservations overlap in the database. | Pass |
@@ -290,24 +290,24 @@ Checks from section 6 that are planned for Sprint 3 but have no automated test y
 | Field | Value |
 |---|---|
 | Issue | #142 |
-| Code tested | `develop` at `cf392f5` (merge of PR #176), which contains every Must and Should story |
-| CI run | [CI #51588300061](https://github.com/bookademic-team/Bookademic/actions/runs/51588300061), 24 Dec 2026, 15:48 (Europe/Istanbul) |
-| SonarQube run | [SonarQube #51588300008](https://github.com/bookademic-team/Bookademic/actions/runs/51588300008), same commit |
-| Unit, integration and architecture results, coverage | Artifact [`backend-test-results`](https://github.com/bookademic-team/Bookademic/actions/runs/51588300061/artifacts/17768133210): `TestResults/**/*.trx`, `coverage/index.html` (kept for 90 days) |
-| E2E results | Artifact [`playwright-report`](https://github.com/bookademic-team/Bookademic/actions/runs/51588300061/artifacts/17769422806): Playwright HTML report (kept for 90 days) |
-| Result | **987 of 987 backend tests and 11 of 11 E2E tests passed, 0 failed, 0 skipped.** Coverage gate passed: 98.0 % line coverage. **14 of the 25 E2E scenarios are not automated yet** (8.4), and the intermittent `ConcurrencyTests` failure found in this sprint is fixed by PR #182 (8.7). |
+| Code tested | `develop` at `515b107` (merge of PR #183), the last `develop` commit before this update; it contains every Must and Should story and all fixes |
+| CI run | [CI #52018170928](https://github.com/bookademic-team/Bookademic/actions/runs/52018170928), 27 Dec 2026, 01:28 (Europe/Istanbul) |
+| SonarQube run | [SonarQube #52018170944](https://github.com/bookademic-team/Bookademic/actions/runs/52018170944), same commit |
+| Unit, integration and architecture results, coverage | Artifact [`backend-test-results`](https://github.com/bookademic-team/Bookademic/actions/runs/52018170928/artifacts/17939806272): `TestResults/**/*.trx`, `coverage/index.html` (kept for 90 days) |
+| E2E results | Artifact [`playwright-report`](https://github.com/bookademic-team/Bookademic/actions/runs/52018170928/artifacts/17939700701): Playwright HTML report (kept for 90 days) |
+| Result | **989 of 989 backend tests and 11 of 11 E2E tests passed, 0 failed, 0 skipped.** Coverage gate passed: 98.0 % line coverage. **14 of the 25 E2E scenarios are not automated yet** (8.4), and the intermittent `ConcurrencyTests` failure found in this sprint is fixed by PR #182 (8.7). |
 
-Pull requests merged after `cf392f5` are not in these numbers. The table above and the numbers below are updated from the run on the release commit (#145).
+After `515b107` only this report changed, so the code of `v1.0.0` is the code tested here.
 
 ### 8.1 Test runs
 
 | Test suite | Level | Tests | Passed | Failed | Skipped | Duration | Sprint 3 |
 |---|---|---:|---:|---:|---:|---:|---:|
-| `Bookademic.Tests` | Unit | 546 | 546 | 0 | 0 | 2 s | 424 |
-| `Bookademic.IntegrationTests` | Integration (PostgreSQL 17 in Testcontainers, `WebApplicationFactory`) | 435 | 435 | 0 | 0 | 12 s | 295 |
+| `Bookademic.Tests` | Unit | 546 | 546 | 0 | 0 | 1 s | 424 |
+| `Bookademic.IntegrationTests` | Integration (PostgreSQL 17 in Testcontainers, `WebApplicationFactory`) | 437 | 437 | 0 | 0 | 12 s | 295 |
 | `Bookademic.ArchitectureTests` | Architecture (module boundaries) | 6 | 6 | 0 | 0 | < 1 s | 6 |
-| **Backend total** | | **987** | **987** | **0** | **0** | | **725** |
-| `web/e2e` | E2E (Playwright, Chromium, `docker compose up --build`) | 11 | 11 | 0 | 0 | 2.1 min | – |
+| **Backend total** | | **989** | **989** | **0** | **0** | | **725** |
+| `web/e2e` | E2E (Playwright, Chromium, `docker compose up --build`) | 11 | 11 | 0 | 0 | 2.2 min | – |
 
 "Tests" counts every executed case: each `[InlineData]` row of a `[Theory]` is one test.
 
@@ -317,15 +317,15 @@ The scope is the same as in 7.2: `Bookademic.Api` and the `*.Contracts` projects
 
 | Measurement | Line coverage | Threshold | Result | Sprint 3 |
 |---|---:|---:|---|---:|
-| Unit + integration tests (CI gate, NFR-MAIN-02) | **98.0 %** (2,361 of 2,409 lines) | 50 % | Pass | 98.5 % |
-| Unit tests only (informational, course requirement) | **68.2 %** (1,644 of 2,409 lines) | 50 % | Pass | 73.7 % |
+| Unit + integration tests (CI gate, NFR-MAIN-02) | **98.0 %** (2,363 of 2,411 lines) | 50 % | Pass | 98.5 % |
+| Unit tests only (informational, course requirement) | **68.2 %** (1,646 of 2,411 lines) | 50 % | Pass | 73.7 % |
 
 | Module | Assembly | Unit + integration | Unit only |
 |---|---|---:|---:|
 | M1 Identity | `Bookademic.Identity` | 98.7 % | 90.4 % |
 | M2 Booking Core | `Bookademic.Booking.Core` | 96.5 % | 58.8 % |
 | M3 Lab | `Bookademic.Lab` | 99.8 % | 66.9 % |
-| M4 Office Hours | `Bookademic.OfficeHours` | 99.3 % | 62.2 % |
+| M4 Office Hours | `Bookademic.OfficeHours` | 99.3 % | 62.3 % |
 | Shared kernel | `Bookademic.SharedKernel` | 93.0 % | 55.6 % |
 | **Total** | 5 assemblies, 139 classes | **98.0 %** | **68.2 %** |
 
@@ -333,7 +333,7 @@ Branch coverage: 91.9 % (761 of 828) with unit and integration tests, 76.5 % (63
 
 The CI log of the run gives the gate value (98.01 %). The unit-only, per-module and branch values come from a local run of the same commit with the same commands and settings; its merged line coverage is also 98.01 %.
 
-Unit-only coverage is lower than in Sprint 3 because the code grew by 708 lines and much of the new code (controllers, transactions, background jobs) is tested at integration level. The lowest class is `NoShowJob` (42.1 % with all tests): the tests call the no-show service directly, not the timer loop of the job.
+Unit-only coverage is lower than in Sprint 3 because the code grew by 710 lines and much of the new code (controllers, transactions, background jobs) is tested at integration level. The lowest class is `NoShowJob` (42.1 % with all tests): the tests call the no-show service directly, not the timer loop of the job.
 
 ### 8.3 Results per user story
 
@@ -361,6 +361,8 @@ All listed tests passed in the run above. The Must stories keep the tests of tab
 | `NO_SHOW` status (#152, ADR-0008) | `BookingEngineNoShowTests`, `ReservationNoShowTests`, `HandoverEndpointTests` | – (background job) | Pass |
 | US-17 Slots end at the semester end (#154) | `SlotGeneratorTests`, `OfficeHourServiceTests`, `OfficeHoursEndpointTests` | E2E-MVP-01 step 1 | Pass |
 | Enum values only by name (#163) | `EnumBindingTests` | – | Pass |
+| US-07 Deadlock between parallel inserts → 409 (#182) | `ConcurrencyTests` (2 new tests) | – | Pass |
+| US-20 `cancelled` in the slot list (#178) | `DayCancellationEndpointTests` | – | Pass |
 | US-13, US-14, US-18 (no rule change) | Table 7.3 | E2E-MVP-01 steps 2–4 | Pass |
 
 ### 8.4 E2E results
@@ -369,17 +371,17 @@ The scenarios are defined in [e2e-scenarios.md](test/e2e-scenarios.md) (#138). T
 
 | Scenario | Story | Result | Duration |
 |---|---|---|---:|
-| E2E-MVP-01 From office hour to an approved lab reservation (setup project) | US-06, US-08, US-13, US-14, US-17, US-18 | Pass | 1.3 min |
-| E2E-03-01 Admin gives a new user a staff role | US-03 | Pass | 5.6 s |
-| E2E-03-02 Only an admin can assign roles | US-03 | Pass | 3.4 s |
-| E2E-10-01 All my bookings in one list | US-10 | Pass | 3.0 s |
-| E2E-15-01 Check-out with a code and return | US-15 | Pass | 4.3 s |
+| E2E-MVP-01 From office hour to an approved lab reservation (setup project) | US-06, US-08, US-13, US-14, US-17, US-18 | Pass | 1.4 min |
+| E2E-03-01 Admin gives a new user a staff role | US-03 | Pass | 5.1 s |
+| E2E-03-02 Only an admin can assign roles | US-03 | Pass | 3.1 s |
+| E2E-10-01 All my bookings in one list | US-10 | Pass | 2.9 s |
+| E2E-15-01 Check-out with a code and return | US-15 | Pass | 4.0 s |
 | E2E-15-02 Wrong code | US-15 | Pass | 3.9 s |
 | E2E-15-03 Code only for an approved reservation | US-15 | Pass | 2.9 s |
-| E2E-21-01 Instructor redirects to a support hour | US-21 | Pass | 7.7 s |
-| E2E-21-02 No free slot | US-21 | Pass | 4.6 s |
-| E2E-22-01 Student asks for help with an approved reservation | US-22 | Pass | 7.8 s |
-| E2E-22-02 Only for my own approved or checked-in reservation | US-22 | Pass | 2.7 s |
+| E2E-21-01 Instructor redirects to a support hour | US-21 | Pass | 7.5 s |
+| E2E-21-02 No free slot | US-21 | Pass | 4.8 s |
+| E2E-22-01 Student asks for help with an approved reservation | US-22 | Pass | 7.6 s |
+| E2E-22-02 Only for my own approved or checked-in reservation | US-22 | Pass | 2.5 s |
 
 **Not automated: 14 of 25 scenarios.** They have not been run, so they have no E2E result. The rules behind them are tested at integration level:
 
@@ -393,18 +395,18 @@ The scenarios are defined in [e2e-scenarios.md](test/e2e-scenarios.md) (#138). T
 | E2E-16-01 … E2E-16-04 | US-16 | `MaintenanceEndpointTests` |
 | E2E-23-01, E2E-23-02 | US-23 | `EmailNotificationsTests` (one e-mail on approval; unreachable SMTP server does not undo the approval) |
 
-Main journey stability (NFR-REL-08): E2E-MVP-01 failed in two attempts of the `develop` run of `6d4f725` ([51433717260](https://github.com/bookademic-team/Bookademic/actions/runs/51433717260), 23 December), both times because of the test and not the application: the training hours of the setup would have crossed midnight (Istanbul), and a select list was still open (fixed in #170). Since then the E2E job has passed in all 7 completed `develop` runs, up to `dde35e1`.
+Main journey stability (NFR-REL-08): E2E-MVP-01 failed in two attempts of the `develop` run of `6d4f725` ([51433717260](https://github.com/bookademic-team/Bookademic/actions/runs/51433717260), 23 December), both times because of the test and not the application: the training hours of the setup would have crossed midnight (Istanbul), and a select list was still open (fixed in #170). Since then the E2E job has passed in 14 of the 15 completed `develop` runs, up to `515b107`. The run of `c411918` ([52006684152](https://github.com/bookademic-team/Bookademic/actions/runs/52006684152), 26 December, 23:49) failed because of the same midnight limit (8.7); the next run passed.
 
 ### 8.5 Static analysis (SonarQube Cloud)
 
-Result of the analysis of `cf392f5`, from the check runs on the commit. The findings and the technical-debt plan are in [technical-debt.md](quality/technical-debt.md).
+Result of the analysis of `515b107`, from the check runs on the commit. The findings and the technical-debt plan are in [technical-debt.md](quality/technical-debt.md).
 
 | Measure | [Backend](https://sonarcloud.io/dashboard?id=bookademic-team_Bookademic&branch=develop) | [Web](https://sonarcloud.io/dashboard?id=bookademic-team_Bookademic-web&branch=develop) |
 |---|---|---|
 | Quality gate | Passed | Passed |
 | New issues | 7 | 0 |
 | Security hotspots | 0 | 0 |
-| Coverage on new code | 93.5 % | Not measured |
+| Coverage on new code | 93.6 % | Not measured |
 | Duplication on new code | 0.0 % | 0.0 % |
 
 ### 8.6 NFR checks in the Final sprint
@@ -417,7 +419,7 @@ The checks of table 7.5 ran again in this run and passed. New or changed:
 | NFR-SEC-07 | SonarQube quality gate, 0 security hotspots | Gate passed; vulnerabilities, see [technical-debt.md](quality/technical-debt.md) |
 | NFR-SEC-08 | `LoginRateLimitTests` | Pass |
 | NFR-REL-06 | `NotificationEmailTests` (retries after 5 s, 30 s and 2 min, then logged as an error), `EmailNotificationsTests` (unreachable SMTP server) | Pass |
-| NFR-REL-08 | E2E-MVP-01: 7 consecutive green runs on `develop`, no retries (8.4). 5xx responses are not counted by the test. | Pass (runs) |
+| NFR-REL-08 | E2E-MVP-01: 12 consecutive green runs on `develop`, then one failure at the midnight limit, no retries (8.4). 5xx responses are not counted by the test. | Pass (runs) |
 | NFR-USE-03 | Playwright: 403 page (E2E-03-02), wrong code (E2E-15-02), no free slot (E2E-21-02). The empty-list state is not automated (E2E-MVP-05). | Partly |
 | NFR-MAIN-01 | `Bookademic.Booking.Core` coverage ≥ 50 %: 96.5 % with all tests, 58.8 % with unit tests only | Pass |
 | NFR-MAIN-02 | Backend coverage ≥ 50 % | Pass (98.0 %) |
@@ -430,7 +432,7 @@ No result is recorded in the repository for these checks of section 6: NFR-PERF-
 ### 8.7 Open points
 
 - **Resolved: intermittent failure in the conflict engine (US-07).** `ConcurrencyTests.Twenty_parallel_engine_calls_with_shifted_overlapping_intervals_leave_no_overlap` failed three times on `develop` in the Final sprint: in the CI runs of `ba52f86` ([51135261480](https://github.com/bookademic-team/Bookademic/actions/runs/51135261480)) and `5eead2d` ([51582592484](https://github.com/bookademic-team/Bookademic/actions/runs/51582592484)), and in the SonarQube run of `dde35e1` ([51632683753, attempt 1](https://github.com/bookademic-team/Bookademic/actions/runs/51632683753/attempts/1)), which passed when it was run again. All three logs show the same cause: PostgreSQL ends one of the parallel inserts with SQLSTATE `40P01` (deadlock detected), and `BookingEngine.CreateAsync` translated only `23P01` into `409 SLOT_UNAVAILABLE`. The rejected insert writes nothing, so there was no double booking, but the caller got a 500 instead of a 409. PR #182 (merged on 26 December) also translates `40P01` into `409 SLOT_UNAVAILABLE` and adds the test `A_deadlock_between_parallel_inserts_is_409_too`.
-- **Booking training hours in the web app (US-14, US-18).** At `cf392f5` the *Book appointment* page does not offer training hours, so a student cannot book a training there. E2E-MVP-01 did not find this because it books the training slot through the API. The demo rehearsal found it; it is fixed by PR #180 (merged on 24 December).
+- **Resolved: booking training hours in the web app (US-14, US-18).** The *Book appointment* page did not offer training hours, so a student could not book a training there. The demo rehearsal found it; it is fixed by PR #180 (merged on 24 December). E2E-MVP-01 still books the training slot through the API, so this step has no automated UI check.
 - **E2E runs shortly before midnight.** The setup project cannot create its training hours when they would cross midnight (Istanbul); the run has to be repeated after 00:00.
 - **E2E coverage.** 14 scenarios are not automated (8.4). E2E-23-02 needs a stopped `mailpit` container, so it needs its own CI job or a recorded manual check.
-- **Release commit.** The links and numbers of this section are updated from the CI run of the release commit before `v1.0.0` (#145).
+- **Release commit.** CI runs again on `main` after the merge of the release pull request (#187); that run is the last check before the tag `v1.0.0` (#145).
