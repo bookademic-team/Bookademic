@@ -21,6 +21,7 @@ public class ReservationTransitionTests
         { ReservationStatus.APPROVED, ReservationStatus.CHECKED_IN },
         { ReservationStatus.APPROVED, ReservationStatus.CANCELLED },
         { ReservationStatus.APPROVED, ReservationStatus.COMPLETED },
+        { ReservationStatus.APPROVED, ReservationStatus.NO_SHOW },
         { ReservationStatus.CHECKED_IN, ReservationStatus.COMPLETED },
     };
 
@@ -48,26 +49,27 @@ public class ReservationTransitionTests
         var checkedPairs = 0;
 
         foreach (var from in Enum.GetValues<ReservationStatus>())
-        foreach (var to in Enum.GetValues<ReservationStatus>())
-        {
-            if (allowed.Contains((from, to))) continue;
-            var r = InStatus(from);
+            foreach (var to in Enum.GetValues<ReservationStatus>())
+            {
+                if (allowed.Contains((from, to))) continue;
+                var r = InStatus(from);
 
-            var ex = Should.Throw<DomainException>(() => r.MoveTo(to, Guid.NewGuid(), null));
+                var ex = Should.Throw<DomainException>(() => r.MoveTo(to, Guid.NewGuid(), null));
 
-            ex.Status.ShouldBe(409);
-            ex.Code.ShouldBe(ErrorCodes.InvalidStateTransition);
-            r.Status.ShouldBe(from);
-            checkedPairs++;
-        }
+                ex.Status.ShouldBe(409);
+                ex.Code.ShouldBe(ErrorCodes.InvalidStateTransition);
+                r.Status.ShouldBe(from);
+                checkedPairs++;
+            }
 
-        checkedPairs.ShouldBe(6 * 6 - 7);
+        checkedPairs.ShouldBe(7 * 7 - 8);
     }
 
     [Theory]
     [InlineData(ReservationStatus.REJECTED)]
     [InlineData(ReservationStatus.CANCELLED)]
     [InlineData(ReservationStatus.COMPLETED)]
+    [InlineData(ReservationStatus.NO_SHOW)]
     public void Final_states_have_no_way_out(ReservationStatus final) =>
         Enum.GetValues<ReservationStatus>().ShouldAllBe(to => !Reservation.CanMove(final, to));
 

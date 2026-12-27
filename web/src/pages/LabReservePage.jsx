@@ -50,8 +50,8 @@ export default function LabReservePage() {
   // State is set only in the promise callbacks, never synchronously in the effect body.
   useEffect(() => {
     let ignore = false;
-    // allSettled: if the approval or training list fails, the resource list still loads (the hints just stay empty).
-    Promise.allSettled([
+    // allSettled never rejects: if the approval or training list fails, the resource list still loads (the hints just stay empty).
+    void Promise.allSettled([
       api.get('/resources'),
       api.get('/lab-approvals?activeOnly=true'),
       api.get('/training-authorizations'),

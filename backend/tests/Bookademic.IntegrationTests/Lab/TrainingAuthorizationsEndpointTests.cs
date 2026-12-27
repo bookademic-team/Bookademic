@@ -229,8 +229,12 @@ public class TrainingAuthorizationsEndpointTests(ApiFactory api)
         var meeting = await LabAppointmentFixture.CreateAppointmentAsync(api, instructor, student, ScheduleType.OFFICE_HOUR,
             ReservationStatus.COMPLETED);
         var approval = await LabAppointmentFixture.ClientAs(api, Roles.Instructor, instructor).PostAsJsonAsync("/api/v1/lab-approvals",
-            new { appointmentId = meeting.Id, deviceCategory = category,
-                  expiresOn = Istanbul.DateOf(DateTimeOffset.UtcNow).AddMonths(2).ToString("yyyy-MM-dd") });
+            new
+            {
+                appointmentId = meeting.Id,
+                deviceCategory = category,
+                expiresOn = Istanbul.DateOf(DateTimeOffset.UtcNow).AddMonths(2).ToString("yyyy-MM-dd")
+            });
         approval.StatusCode.ShouldBe(HttpStatusCode.Created);
 
         var recorder = LabAppointmentFixture.App(api).Services.GetRequiredService<TrainingGrantedRecorder>();
@@ -288,8 +292,12 @@ public class TrainingAuthorizationsEndpointTests(ApiFactory api)
         var meeting = await LabAppointmentFixture.CreateAppointmentAsync(api, instructor, student, ScheduleType.OFFICE_HOUR,
             ReservationStatus.APPROVED);
         (await LabAppointmentFixture.ClientAs(api, Roles.Instructor, instructor).PostAsJsonAsync("/api/v1/lab-approvals",
-            new { appointmentId = meeting.Id, deviceCategory = category,
-                  expiresOn = Istanbul.DateOf(DateTimeOffset.UtcNow).AddMonths(2).ToString("yyyy-MM-dd") }))
+            new
+            {
+                appointmentId = meeting.Id,
+                deviceCategory = category,
+                expiresOn = Istanbul.DateOf(DateTimeOffset.UtcNow).AddMonths(2).ToString("yyyy-MM-dd")
+            }))
             .StatusCode.ShouldBe(HttpStatusCode.Created);
         (await Record(assistant, (await Training(assistant, student, category)).Id)).StatusCode.ShouldBe(HttpStatusCode.Created);
 

@@ -22,7 +22,7 @@ export default function NotificationBell() {
           if (!ignore) setUnread(Array.isArray(data) ? data.length : 0);
         })
         .catch(() => {});
-    load();
+    void load(); // errors are already handled inside load
     const timer = setInterval(load, REFRESH_MS);
     return () => {
       ignore = true;

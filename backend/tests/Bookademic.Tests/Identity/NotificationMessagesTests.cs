@@ -48,10 +48,18 @@ public class NotificationMessagesTests
             .ShouldBe("Your appointment for 14 Dec 2026, 10:00–11:00 was cancelled.");
         NotificationMessages.ForStatusChange(NotificationType.RESERVATION_CANCELLED, Recipient.Owner,
                 Change(ReservationStatus.CANCELLED, cause: Cause.MAINTENANCE), Snapshot())
-            .ShouldContain("because the device is in maintenance");
+            .ShouldContain("because the device or room is in maintenance");
         NotificationMessages.ForStatusChange(NotificationType.RESERVATION_CANCELLED, Recipient.Host,
                 Change(ReservationStatus.CANCELLED, ReservationKind.APPOINTMENT), Snapshot(ReservationKind.APPOINTMENT))
             .ShouldBe("A student cancelled their appointment for 14 Dec 2026, 10:00–11:00.");
+    }
+
+    [Fact]
+    public void Expired_request_text()
+    {
+        NotificationMessages.ForStatusChange(NotificationType.RESERVATION_CANCELLED, Recipient.Owner,
+                Change(ReservationStatus.CANCELLED, cause: Cause.EXPIRED, reason: "Expired: not approved before the start time"), Snapshot())
+            .ShouldBe("Your lab reservation request for 14 Dec 2026, 10:00–11:00 was not approved before its start time and was closed.");
     }
 
     [Fact]

@@ -80,6 +80,68 @@ public class AppointmentServiceTests
             .Code.ShouldBe(ErrorCodes.SlotUnavailable);
     }
 
+    // ---- US-22 (#26): help appointment about a lab reservation (checks before the transaction) ----------
+
+    private static NewAppointment HelpRequest(Guid slotId, Guid reservationId) =>
+        new() { SlotId = slotId, Topic = "The probe shows no signal", RelatedReservationId = reservationId };
+
+    private Guid LabReservation(ReservationStatus status, Guid? owner = null, ReservationKind kind = ReservationKind.LAB) =>
+        _data.Booking.Add(Guid.NewGuid(), Guid.NewGuid(), owner ?? _student, status,
+            OfficeHoursTestData.Thursday1400.AddDays(1), kind).Id;
+
+    [Theory]
+    [InlineData(ReservationStatus.PENDING)]
+    [InlineData(ReservationStatus.REJECTED)]
+    [InlineData(ReservationStatus.CANCELLED)]
+    [InlineData(ReservationStatus.COMPLETED)]
+    [InlineData(ReservationStatus.NO_SHOW)]
+    public async Task Help_for_a_reservation_that_is_not_approved_or_checked_in_is_403(ReservationStatus status)
+    {
+        var slot = _data.Slot(_data.Schedule(ScheduleType.SUPPORT), OfficeHoursTestData.Thursday1400);
+        await _data.SaveAsync();
+
+        var ex = await Should.ThrowAsync<DomainException>(() =>
+            Service().BookAsync(_student, HelpRequest(slot.Id, LabReservation(status))));
+
+        ex.Status.ShouldBe(403);
+        ex.Code.ShouldBe(ErrorCodes.Forbidden);
+        _unitOfWork.Calls.ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task Help_for_someone_elses_an_unknown_or_an_appointment_reservation_is_403()
+    {
+        var slot = _data.Slot(_data.Schedule(ScheduleType.SUPPORT), OfficeHoursTestData.Thursday1400);
+        await _data.SaveAsync();
+        Guid[] notAllowed =
+        [
+            LabReservation(ReservationStatus.APPROVED, owner: Guid.NewGuid()),
+            Guid.NewGuid(),
+            LabReservation(ReservationStatus.APPROVED, kind: ReservationKind.APPOINTMENT)
+        ];
+
+        foreach (var reservationId in notAllowed)
+            (await Should.ThrowAsync<DomainException>(() =>
+                    Service().BookAsync(_student, HelpRequest(slot.Id, reservationId))))
+                .Status.ShouldBe(403);
+        _unitOfWork.Calls.ShouldBe(0);
+    }
+
+    [Theory]
+    [InlineData(ScheduleType.OFFICE_HOUR)]
+    [InlineData(ScheduleType.TRAINING)]
+    public async Task Help_outside_a_support_hour_is_400(ScheduleType type)
+    {
+        var slot = _data.Slot(_data.Schedule(type), OfficeHoursTestData.Thursday1400);
+        await _data.SaveAsync();
+
+        var ex = await Should.ThrowAsync<DomainException>(() =>
+            Service().BookAsync(_student, HelpRequest(slot.Id, LabReservation(ReservationStatus.APPROVED))));
+
+        ex.Status.ShouldBe(400);
+        ex.Code.ShouldBe(ErrorCodes.ValidationError);
+    }
+
     // ---- GET /appointments/my ----------------------------------------------------------------------
 
     [Fact]

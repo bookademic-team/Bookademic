@@ -116,6 +116,7 @@ Alternative flows: SCR-09 ⇢ SCR-02 (secretary cancellation) · SCR-07 / SCR-02
 
 ### SCR-03 — Office Hours Management (Instructor, Research Assistant)
 
+- **Week view (`GET /office-hours?hostId=`):** one column per weekday with the host's own hours; Saturday and Sunday appear only when they have hours. "Add weekly hour" opens the form in a side panel.
 - **Form (`POST /office-hours`):** `type` (OFFICE_HOUR / SUPPORT / TRAINING), `dayOfWeek`, `startTime`, `endTime`, `slotMinutes`, `location`; choosing TRAINING makes `deviceCategory` mandatory.
 - **Preview:** the slots the system will generate are listed before saving (calculated in the frontend, no API call).
 - **Error:** `SCHEDULE_OVERLAP` (409) → "This time range overlaps with one of your existing office hours."
@@ -222,6 +223,7 @@ The message is chosen by the `code` field of the `Problem` response, not by the 
 | 409 | `DUPLICATE_SERIAL_NUMBER` | "This serial number is already registered." |
 | 409 | `TRAINING_ALREADY_GRANTED` | "This student is already authorized for this category." |
 | 409 | `EMAIL_ALREADY_REGISTERED` | "An account with this e-mail address already exists." |
+| 429 | `TOO_MANY_REQUESTS` | "Too many login attempts. Please try again in a minute." |
 | 5xx | (any other) | "Something went wrong. Please try again." |
 
 ## 9. Traceability (Story → Screen → Endpoint)

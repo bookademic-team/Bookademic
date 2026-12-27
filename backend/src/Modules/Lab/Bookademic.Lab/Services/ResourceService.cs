@@ -71,10 +71,10 @@ public sealed class ResourceService(LabDbContext db)
             await db.SaveChangesAsync(ct);
         }
         catch (DbUpdateException e) when (e.InnerException is PostgresException
-                                          {
-                                              SqlState: PostgresErrorCodes.UniqueViolation,
-                                              ConstraintName: "uq_resources_serial_number"
-                                          })
+        {
+            SqlState: PostgresErrorCodes.UniqueViolation,
+            ConstraintName: "uq_resources_serial_number"
+        })
         {
             throw DuplicateSerialNumber();
         }

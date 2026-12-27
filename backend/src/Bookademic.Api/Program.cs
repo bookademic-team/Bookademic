@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization;
 using Bookademic.Api.Infrastructure;
 using Bookademic.Booking.Core;
 using Bookademic.Identity;
@@ -12,7 +11,8 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services
     .AddControllers()
-    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()))
+    // R3: enums only by name in JSON, query and route (Infrastructure/StrictEnumBinding.cs)
+    .AddStrictEnums()
     // the controllers live in the module projects
     .AddApplicationPart(typeof(IdentityModule).Assembly)
     .AddApplicationPart(typeof(BookingModule).Assembly)
@@ -20,6 +20,7 @@ builder.Services
     .AddApplicationPart(typeof(OfficeHoursModule).Assembly);
 builder.Services.AddBookademicProblemDetails();
 builder.Services.AddBookademicAuth();
+builder.Services.AddBookademicLoginRateLimit();   // ADR-0006
 builder.Services.AddBookademicPersistence();
 builder.Services.AddCors(o => o.AddPolicy("web", p => p
     .WithOrigins(builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? ["http://localhost:5173"])
@@ -45,6 +46,7 @@ if (app.Configuration.GetValue("Database:ApplySqlOnStartup", true))
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseCors("web");
+app.UseRateLimiter();   // after CORS, so the browser can also read a 429
 app.UseAuthentication();
 app.UseAuthorization();
 
@@ -52,7 +54,4 @@ app.MapHealthChecks("/health").AllowAnonymous();
 
 app.MapControllers();   // every controller: [Route(ApiRoutes.Prefix + "/…")] → /api/v1/…
 
-app.Run();
-
-/// <summary>Visible to WebApplicationFactory in the integration tests.</summary>
-public partial class Program;
+await app.RunAsync();

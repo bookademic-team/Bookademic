@@ -16,7 +16,8 @@ public sealed class NewAppointment
     [Required, StringLength(TopicMax, MinimumLength = TopicMin)]
     public string Topic { get; init; } = "";
 
-    // relatedReservationId (US-22, Final release) is added with US-22.
+    /// <summary>US-22: the student's own APPROVED or CHECKED_IN lab reservation this help appointment is about (optional).</summary>
+    public Guid? RelatedReservationId { get; init; }
 }
 
 /// <summary>OpenAPI Appointment. Status, startsAt and endsAt come from the M2 reservation (same id).</summary>

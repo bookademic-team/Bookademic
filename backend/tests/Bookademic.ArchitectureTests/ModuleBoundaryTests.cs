@@ -1,5 +1,3 @@
-using Architecture = ArchUnitNET.Domain.Architecture;
-using Assembly = System.Reflection.Assembly;
 using ArchUnitNET.Loader;
 using ArchUnitNET.xUnit;
 using Bookademic.Booking.Core;
@@ -7,6 +5,8 @@ using Bookademic.Identity;
 using Bookademic.Lab;
 using Bookademic.OfficeHours;
 using static ArchUnitNET.Fluent.ArchRuleDefinition;
+using Architecture = ArchUnitNET.Domain.Architecture;
+using Assembly = System.Reflection.Assembly;
 
 namespace Bookademic.ArchitectureTests;
 

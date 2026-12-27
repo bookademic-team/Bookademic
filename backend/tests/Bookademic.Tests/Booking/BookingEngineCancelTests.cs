@@ -1,9 +1,9 @@
 using System.ComponentModel.DataAnnotations;
 using Bookademic.Booking.Contracts;
+using Bookademic.Booking.Core.Controllers;
 using Bookademic.Booking.Core.Domain;
 using Bookademic.Booking.Core.Engine;
 using Bookademic.Booking.Core.Persistence;
-using Bookademic.Booking.Core.Controllers;
 using Bookademic.SharedKernel.Errors;
 using Bookademic.SharedKernel.Events;
 using Microsoft.EntityFrameworkCore;

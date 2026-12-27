@@ -2,6 +2,7 @@ using Bookademic.Booking.Contracts;
 using Bookademic.Lab.Services;
 using Bookademic.OfficeHours.Contracts;
 using Bookademic.SharedKernel.Errors;
+using Bookademic.SharedKernel.Time;
 
 namespace Bookademic.Tests.Lab;
 

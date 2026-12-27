@@ -4,6 +4,7 @@ using Bookademic.OfficeHours.Services;
 using Bookademic.SharedKernel.Errors;
 using Bookademic.SharedKernel.Security;
 using Bookademic.Tests.Fakes;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Bookademic.Tests.OfficeHours;
@@ -15,14 +16,20 @@ public class OfficeHourServiceTests
     private readonly ImmediateUnitOfWork _unitOfWork = new();
 
     private OfficeHourService Service() =>
-        new(_data.Db, _data.Booking, _unitOfWork, new FakeTimeProvider(OfficeHoursTestData.Now));
+        new(_data.Db, _data.Booking, _unitOfWork, new ConfigurationBuilder().Build(),
+            new FakeTimeProvider(OfficeHoursTestData.Now));
 
     private static NewOfficeHourSchedule Request(ScheduleType type = ScheduleType.OFFICE_HOUR, string start = "14:00",
         string end = "16:00", int minutes = 30, string? deviceCategory = null) =>
         new()
         {
-            Type = type, DayOfWeek = Weekday.THURSDAY, StartTime = start, EndTime = end, SlotMinutes = minutes,
-            Location = "A-101", DeviceCategory = deviceCategory
+            Type = type,
+            DayOfWeek = Weekday.THURSDAY,
+            StartTime = start,
+            EndTime = end,
+            SlotMinutes = minutes,
+            Location = "A-101",
+            DeviceCategory = deviceCategory
         };
 
     // ---- POST /office-hours: checks before the transaction -----------------------------------------

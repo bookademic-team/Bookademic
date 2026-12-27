@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Accepted (approved in the review of PR #133; decision in Sprint 3; implemented together with US-15 in the Final sprint) |
+| Status | **Superseded by [ADR-0008](0008-no-show-status.md)** (22 December 2026: separate `NO_SHOW` status). Originally accepted in the review of PR #133 |
 | Date | 2026-12-13 |
 | Decision owner (A) | Mürsel – Lead Software Architect |
 | Consulted (C) | Mirac (US-15 owner, QA), Melih (PO, M3 Lab), Mehmet (US-04/US-05) |

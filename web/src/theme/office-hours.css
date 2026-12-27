@@ -1,0 +1,48 @@
+/* My office hours (OfficeHoursPage.jsx). Colours come from the antd tokens, so dark mode follows by itself. */
+
+/* Page head with a title on the left and the main action on the right. */
+.page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+.app-content .page-head h3.ant-typography { margin-bottom: 2px; }
+
+/* My office hours: the week at a glance. */
+.oh-week {
+  display: grid;
+  grid-template-columns: repeat(var(--oh-days, 5), minmax(0, 1fr));
+  background: var(--ant-color-bg-container);
+  border: 1px solid var(--ant-color-border-secondary);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.oh-day + .oh-day { border-left: 1px solid var(--ant-color-border-secondary); }
+.oh-day-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 10px 10px 14px;
+  font-weight: 600;
+  border-bottom: 1px solid var(--ant-color-border-secondary);
+  background: var(--ant-color-fill-quaternary);
+}
+.oh-day-body { display: flex; flex-direction: column; gap: 10px; padding: 12px; min-height: 260px; }
+.oh-empty { color: var(--ant-color-text-quaternary); font-size: 13px; text-align: center; padding-top: 24px; }
+.oh-block {
+  --oh-c: #0f766e;
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: color-mix(in srgb, var(--oh-c) 8%, var(--ant-color-bg-container));
+  border: 1px solid color-mix(in srgb, var(--oh-c) 25%, transparent);
+  border-left: 4px solid var(--oh-c);
+}
+.oh-support { --oh-c: #16a34a; }
+.oh-training { --oh-c: #7c3aed; }
+.oh-office_hour { --oh-c: #2563eb; }
+.oh-inactive { opacity: 0.5; }
+.oh-block-time { font-weight: 650; font-size: 15px; margin-bottom: 6px; }
+.oh-block .ant-tag { margin: 0 0 6px; }
+.oh-block-meta { font-size: 12.5px; color: var(--ant-color-text-secondary); line-height: 1.6; overflow-wrap: anywhere; }
+.oh-block-meta .anticon { margin-right: 4px; }
+.oh-preview { padding: 12px; border-radius: 10px; background: var(--ant-color-fill-quaternary); }
+
+@media (max-width: 900px) {
+  .oh-week { grid-template-columns: minmax(0, 1fr); }
+  .oh-day + .oh-day { border-left: 0; border-top: 1px solid var(--ant-color-border-secondary); }
+  .oh-day-body { min-height: 0; }
+}

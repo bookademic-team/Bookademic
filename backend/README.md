@@ -1,12 +1,12 @@
 # Bookademic – Backend
 
-ASP.NET Core 10 modular monolith (ADR-0001). One API process with four modules: M1 Identity, M2 Booking Core, M3 Lab and M4 Office Hours. Each module owns one PostgreSQL schema. This README covers the Sprint 3 skeleton: how to run it, the rules for adding code, and **who owns which part**.
+ASP.NET Core 10 modular monolith (ADR-0001). One API process with four modules: M1 Identity, M2 Booking Core, M3 Lab and M4 Office Hours. Each module owns one PostgreSQL schema. This README covers how to run it, the rules for adding code, and **who owns which part**.
 
 | Field | Value |
 |---|---|
 | Owner of the skeleton | Mürsel (Lead Software Architect) |
-| Sprint | Sprint 3 – MVP & CI/CD, release `v0.3.0-sprint3` |
-| Contract | [`docs/api/openapi.yaml`](../docs/api/openapi.yaml) v0.2.3, base path `/api/v1` |
+| Sprint | Final, release `v1.0.0` |
+| Contract | [`docs/api/openapi.yaml`](../docs/api/openapi.yaml) v0.2.7, base path `/api/v1` |
 | Architecture | [C4](../docs/architecture/c4.md), [UML](../docs/architecture/uml.md), [ERD](../docs/architecture/database.md), [ADR-0001](../docs/adr/0001-tech-stack.md), [ADR-0002](../docs/adr/0002-authentication-with-jwt.md), [ADR-0003](../docs/adr/0003-notification-events-and-appointment-completion.md) |
 
 ## Run it
@@ -154,12 +154,15 @@ We do **not** use EF Core migrations. Every table is written by hand in PostgreS
 | identity | `000_create_schema.sql` | skeleton | Mürsel |
 | identity | `001_create_users.sql` | US-01 | Mehmet |
 | identity | `002_create_notifications.sql` | US-04 | Mehmet |
+| identity | `003_create_audit_log.sql` | US-03 | Mehmet |
 | booking | `001_create_booking_tables.sql` | skeleton | Mürsel |
-| booking | `002_…` and later | US-06, US-08, US-09 | Mürsel, Sıla (next free number) |
+| booking | `002_add_no_show_status.sql` | ADR-0008 (no-show) | Mürsel |
+| booking | `003_…` and later | US-06, US-08, US-09, US-05 | Mürsel, Sıla (next free number) |
 | lab | `000_create_schema.sql` | skeleton | Mürsel |
 | lab | `001_create_resources.sql` | US-11 | Melih |
 | lab | `002_create_lab_approvals_and_training_authorizations.sql` | US-06 | Mürsel (US-13/US-14 Melih build on these) |
-| lab | `003_…` and later | US-13, US-14 | Melih (next free number) |
+| lab | `003_create_handover_codes.sql` | US-15 | Mirac |
+| lab | `004_…` and later | US-13, US-14 | Melih (next free number) |
 | office_hours | `000_create_schema.sql` | skeleton | Mürsel |
 | office_hours | `001_create_schedules_and_slots.sql` | US-17 | Emir |
 | office_hours | `002_create_appointments.sql` | US-18 | Emir |

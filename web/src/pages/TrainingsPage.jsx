@@ -99,7 +99,7 @@ export default function TrainingsPage() {
   const changeDay = (d) => {
     const next = d ?? dayjs();
     setDay(next);
-    loadDay(next);
+    void loadDay(next); // loadDay shows its own error
   };
 
   const record = async (appointment) => {
@@ -111,7 +111,7 @@ export default function TrainingsPage() {
       );
       setRecordedIds((ids) => new Set(ids).add(appointment.id));
       setAppointments((list) => list.map((a) => (a.id === appointment.id ? { ...a, status: 'COMPLETED' } : a)));
-      loadLists();
+      await loadLists();
     } catch (e) {
       message.error(e.message);
     } finally {

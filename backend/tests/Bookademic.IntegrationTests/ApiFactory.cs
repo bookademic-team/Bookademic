@@ -1,7 +1,7 @@
 using System.Net.Http.Headers;
 using System.Text;
-using Microsoft.AspNetCore.Hosting;
 using Bookademic.SharedKernel.Events;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -19,11 +19,11 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     public const string SigningKey = "integration-test-signing-key-0123456789abcdef";
 
-   private readonly PostgreSqlContainer _db = new PostgreSqlBuilder("postgres:17-alpine")
-        .WithDatabase("bookademic")
-        .WithUsername("bookademic")
-        .WithPassword("bookademic")
-        .Build();
+    private readonly PostgreSqlContainer _db = new PostgreSqlBuilder("postgres:17-alpine")
+         .WithDatabase("bookademic")
+         .WithUsername("bookademic")
+         .WithPassword("bookademic")
+         .Build();
 
     public string ConnectionString => _db.GetConnectionString();
 
@@ -40,6 +40,14 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:Default", ConnectionString);
         builder.UseSetting("Jwt:SigningKey", SigningKey);
+        // Always about two months ahead, so tests that need slots of the next weeks also pass near the real semester end.
+        builder.UseSetting("Semester:EndDate", DateTime.UtcNow.AddDays(60).ToString("yyyy-MM-dd"));
+        // Tests insert past APPROVED reservations on purpose; HandoverEndpointTests calls NoShowService directly.
+        builder.UseSetting("Booking:NoShow:Enabled", "false");
+        // Tests insert past PENDING rows on purpose; the US-08 expiry job must not close them in the background.
+        builder.UseSetting("Booking:PendingExpiry:Enabled", "false");
+        // Every test request has the same client address; only LoginRateLimitTests tests the login limit (ADR-0006).
+        builder.UseSetting("RateLimiting:Login:PermitLimit", "100000");
         builder.ConfigureTestServices(services =>
         {
             services.AddSingleton<ProbeEventRecorder>();

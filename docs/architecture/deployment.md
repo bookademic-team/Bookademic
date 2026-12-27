@@ -88,6 +88,7 @@ All configuration comes from environment variables (NFR-PORT-04). Defaults are d
 | `POSTGRES_PASSWORD` | `db`, `api` | `POSTGRES_PASSWORD`; part of `ConnectionStrings__Default` | `bookademic` | Database password |
 | `POSTGRES_DB` | `db`, `api` | `POSTGRES_DB`; part of `ConnectionStrings__Default` | `bookademic` | Database name |
 | `JWT_SIGNING_KEY` | `api` | `Jwt__SigningKey` | development key of 45 characters | HS256 signing key, at least 32 bytes (ADR-0002). The API refuses to start without it |
+| `LOGIN_PERMIT_LIMIT` | `api` | `RateLimiting__Login__PermitLimit` | `5` | Login attempts per minute and IP before 429 (ADR-0006). Use `1000` for a demo or the E2E tests |
 | – (fixed in compose) | `api` | `ASPNETCORE_URLS` = `http://+:8080` | – | Port Kestrel listens on |
 | – (fixed in compose) | `api` | `ConnectionStrings__Default` = `Host=db;Port=5432;Database=…;Username=…;Password=…` | built from the `POSTGRES_*` values | EF Core / Npgsql connection |
 | – (fixed in compose) | `api` | `Smtp__Host` = `mailpit`, `Smtp__Port` = `1025` | – | MailKit target (ADR-0003) |

@@ -2,6 +2,9 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Bookademic.SharedKernel.Security;
+using Bookademic.SharedKernel.Time;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Bookademic.IntegrationTests.OfficeHours;
 
@@ -45,6 +48,24 @@ public class OfficeHoursEndpointTests(ApiFactory api)
 
         var list = await client.GetFromJsonAsync<JsonElement[]>($"/api/v1/office-hours?hostId={hostId}");
         list!.Single().GetProperty("id").GetGuid().ShouldBe(id);
+    }
+
+    [Fact]
+    public async Task Slots_are_generated_until_the_semester_end_and_not_after_it()
+    {
+        var client = api.CreateClientAs(Roles.Instructor);
+        var response = await client.PostAsJsonAsync("/api/v1/office-hours", Body(day: "FRIDAY"));
+        response.StatusCode.ShouldBe(HttpStatusCode.Created);
+        var id = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+
+        var from = DateTimeOffset.UtcNow;
+        var slots = await client.GetFromJsonAsync<JsonElement[]>(
+            $"/api/v1/office-hours/{id}/slots?from={Uri.EscapeDataString(from.ToString("O"))}&to={Uri.EscapeDataString(from.AddDays(200).ToString("O"))}");
+
+        var configuration = api.Services.GetRequiredService<IConfiguration>();
+        var lastDay = SemesterEnd.For(Istanbul.DateOf(from), configuration[SemesterEnd.ConfigurationKey]);
+        var lastSlotDay = Istanbul.DateOf(slots![^1].GetProperty("startsAt").GetDateTimeOffset());
+        lastSlotDay.ShouldBeInRange(lastDay.AddDays(-6), lastDay); // the last Friday of the semester
     }
 
     [Fact]

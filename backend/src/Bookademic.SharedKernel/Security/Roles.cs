@@ -24,3 +24,10 @@ public static class Policies
     /// <summary>SECRETARY or ADMIN (US-20; the host check is done in the endpoint).</summary>
     public const string SecretaryOrAdmin = "SecretaryOrAdmin";
 }
+
+/// <summary>Named rate limiting policies (registered in the API host). Use with [EnableRateLimiting(RateLimitPolicies.X)].</summary>
+public static class RateLimitPolicies
+{
+    /// <summary>Login attempts per client IP (ADR-0006).</summary>
+    public const string Login = "login";
+}

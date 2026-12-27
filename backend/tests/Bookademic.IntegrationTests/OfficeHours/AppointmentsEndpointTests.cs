@@ -56,9 +56,12 @@ public class AppointmentsEndpointTests(ApiFactory api)
         created.StatusCode.ShouldBe(HttpStatusCode.Created);
         var id = (await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
 
-        var now = DateTimeOffset.UtcNow;
+        // From tomorrow 00:00 Istanbul: today may be partly over (on a Monday at 11:10 only 11:30 is left),
+        // so the first slots would not all be on the same day.
+        var istanbulNow = DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(3));
+        var from = new DateTimeOffset(istanbulNow.Date.AddDays(1), TimeSpan.FromHours(3));
         return (await host.GetFromJsonAsync<JsonElement[]>(
-            $"/api/v1/office-hours/{id}/slots?from={Q(now)}&to={Q(now.AddDays(21))}"))!;
+            $"/api/v1/office-hours/{id}/slots?from={Q(from)}&to={Q(from.AddDays(21))}"))!;
     }
 
     private static Guid IdOf(JsonElement e) => e.GetProperty("id").GetGuid();

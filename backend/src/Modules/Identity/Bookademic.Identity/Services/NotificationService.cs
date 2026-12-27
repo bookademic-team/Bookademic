@@ -9,8 +9,13 @@ namespace Bookademic.Identity.Services;
 /// <summary>A notification to be written: recipient, type, text and the related reservation (optional).</summary>
 public sealed record NotificationDraft(Guid UserId, NotificationType Type, string Message, Guid? ReservationId);
 
-/// <summary>US-04: writes notifications for the event handlers and lists the caller's notifications (FR-M1-07, FR-M1-08).</summary>
-public class NotificationService(IdentityDbContext db, TimeProvider clock, ILogger<NotificationService> logger)
+/// <summary>
+/// US-04: writes notifications for the event handlers and lists the caller's notifications (FR-M1-07, FR-M1-08).
+/// US-23 (Sıla): after the rows are saved, the <see cref="NotificationEmailer"/> queues an e-mail copy of each (FR-M1-10).
+/// It is optional so the unit tests of US-04 keep working without it.
+/// </summary>
+public class NotificationService(IdentityDbContext db, TimeProvider clock, ILogger<NotificationService> logger,
+    NotificationEmailer? emailer = null)
 {
     /// <summary>GET /notifications: only the caller's rows, newest first.</summary>
     public async Task<IReadOnlyList<NotificationDto>> ListAsync(Guid userId, bool unreadOnly, CancellationToken ct)
@@ -36,7 +41,10 @@ public class NotificationService(IdentityDbContext db, TimeProvider clock, ILogg
         {
             // Only existing accounts can receive a notification (FK → users.id). An unknown id is skipped, not an error.
             var ids = drafts.Select(d => d.UserId).Distinct().ToList();
-            var known = await db.Users.AsNoTracking().Where(u => ids.Contains(u.Id)).Select(u => u.Id).ToListAsync(ct);
+            var recipients = await db.Users.AsNoTracking().Where(u => ids.Contains(u.Id))
+                .Select(u => new EmailRecipient(u.Id, u.Email, u.FullName))
+                .ToDictionaryAsync(u => u.UserId, ct);
+            var known = recipients.Keys.ToList();
             var skipped = ids.Except(known).ToList();
             if (skipped.Count > 0)
                 logger.LogWarning("No notification for unknown user ids {UserIds}", skipped);
@@ -50,6 +58,9 @@ public class NotificationService(IdentityDbContext db, TimeProvider clock, ILogg
 
             db.Notifications.AddRange(rows);
             await db.SaveChangesAsync(ct);
+
+            // US-23: only after the rows are saved. Queued, not sent here: the request never waits for SMTP (ADR-0003 §3).
+            emailer?.Enqueue(rows, recipients);
             return rows.Count;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)

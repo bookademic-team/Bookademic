@@ -183,6 +183,7 @@ export default function BookAppointmentPage() {
                   options={[
                     { value: 'OFFICE_HOUR', label: TYPE_LABELS.OFFICE_HOUR },
                     { value: 'SUPPORT', label: TYPE_LABELS.SUPPORT },
+                    { value: 'TRAINING', label: TYPE_LABELS.TRAINING },
                   ]}
                 />
               </Form.Item>

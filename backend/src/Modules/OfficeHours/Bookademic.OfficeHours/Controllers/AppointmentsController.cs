@@ -18,7 +18,9 @@ namespace Bookademic.OfficeHours.Controllers;
 public class AppointmentsController(AppointmentService service) : ControllerBase
 {
     /// <summary>US-18: book a free slot with a topic. 201 APPROVED; 400 VALIDATION_ERROR / INVALID_INTERVAL;
-    /// 403; 404; 409 SLOT_UNAVAILABLE / DAILY_APPOINTMENT_LIMIT.</summary>
+    /// 403; 404; 409 SLOT_UNAVAILABLE / DAILY_APPOINTMENT_LIMIT.
+    /// US-22 (Mürsel): relatedReservationId makes it a help appointment; 403 unless it is the caller's own APPROVED or
+    /// CHECKED_IN lab reservation, 400 if the slot is not a support hour.</summary>
     [HttpPost]
     [Authorize(Roles = Roles.Student)]
     public async Task<ActionResult<AppointmentDto>> Book(NewAppointment request, CancellationToken ct)

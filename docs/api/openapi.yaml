@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Bookademic API
-  version: 0.2.3
+  version: 0.2.7
   summary: Shared booking core for office hours and laboratory resources.
   description: |
     API-first contract for Bookademic (SENG 321; created in Sprint 1, updated in Sprint 2).
@@ -19,8 +19,9 @@ info:
     - An appointment id is the id of its underlying M2 reservation.
 
     **Reservation states.**
-    `PENDING -> APPROVED | REJECTED | CANCELLED`, `APPROVED -> CHECKED_IN | CANCELLED | COMPLETED`,
+    `PENDING -> APPROVED | REJECTED | CANCELLED`, `APPROVED -> CHECKED_IN | CANCELLED | COMPLETED | NO_SHOW`,
     `CHECKED_IN -> COMPLETED`. Appointments start as `APPROVED` (auto-approved when the slot is free).
+    `NO_SHOW` (v0.2.4, ADR-0008) is set by the system for a lab reservation that was never checked in.
   license:
     name: MIT
     identifier: MIT
@@ -89,6 +90,9 @@ paths:
       tags: [M1 Identity]
       operationId: login
       summary: Log in and receive a JWT access token
+      description: |
+        At most 5 attempts per minute from one IP address, successful ones included; the next one gets
+        `429 TOO_MANY_REQUESTS` (v0.2.6, ADR-0006).
       x-story: [US-02]
       x-priority: must
       security: []
@@ -105,6 +109,7 @@ paths:
               schema: { $ref: '#/components/schemas/TokenResponse' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /users/me:
     get:
@@ -122,12 +127,42 @@ paths:
               schema: { $ref: '#/components/schemas/User' }
         '401': { $ref: '#/components/responses/Unauthorized' }
 
+  /admin/users:
+    get:
+      tags: [M1 Identity]
+      operationId: listUsers
+      summary: List accounts for role management (ADMIN only)
+      description: |
+        Added in v0.2.5 for the role screen of SCR-09 (US-03): the admin needs the user ids to assign roles.
+        Ordered by full name, at most 200 entries; `search` matches the name or the e-mail (case-insensitive).
+      x-story: [US-03]
+      x-priority: should
+      parameters:
+        - in: query
+          name: search
+          required: false
+          schema: { type: string, maxLength: 100 }
+      responses:
+        '200':
+          description: Accounts
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
   /admin/users/{userId}/role:
     put:
       tags: [M1 Identity]
       operationId: assignUserRole
       summary: Assign a role to a staff member (ADMIN only)
-      description: Every change is written to the audit log.
+      description: |
+        Every change is written to the audit log (`identity.audit_log`, FR-M1-06).
+        Setting the role the user already has changes nothing and writes no audit entry.
+        An admin cannot change their own role (`400 VALIDATION_ERROR`), so at least one ADMIN always remains.
+        The user's current token keeps the old role until it expires; the next login returns the new role.
       x-story: [US-03]
       x-priority: should
       parameters:
@@ -632,7 +667,13 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
-        '409': { $ref: '#/components/responses/InvalidTransition' }
+        '409':
+          description: |
+            The reservation is not APPROVED (`INVALID_STATE_TRANSITION`), or its resource is in maintenance
+            (`RESOURCE_IN_MAINTENANCE`)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
 
   /reservations/{reservationId}/check-in:
     parameters:
@@ -1203,6 +1244,20 @@ components:
             status: 409
             code: INVALID_STATE_TRANSITION
             detail: Only PENDING reservations can be approved.
+    TooManyRequests:
+      description: Too many attempts from this IP address
+      headers:
+        Retry-After:
+          description: Seconds to wait before the next attempt
+          schema: { type: integer }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          example:
+            title: Too Many Requests
+            status: 429
+            code: TOO_MANY_REQUESTS
+            detail: Too many login attempts. Try again in a minute.
 
   schemas:
     # ---------- errors
@@ -1229,6 +1284,7 @@ components:
         - TRAINING_ALREADY_GRANTED
         - INVALID_HANDOVER_CODE
         - NO_AVAILABLE_SLOT
+        - TOO_MANY_REQUESTS
     Problem:
       type: object
       description: RFC 9457 problem details with a Bookademic error code.
@@ -1335,7 +1391,8 @@ components:
       enum: [LAB, APPOINTMENT]
     ReservationStatus:
       type: string
-      enum: [PENDING, APPROVED, REJECTED, CANCELLED, CHECKED_IN, COMPLETED]
+      description: NO_SHOW (ADR-0008) is set by the system for an approved lab reservation that was never checked in.
+      enum: [PENDING, APPROVED, REJECTED, CANCELLED, CHECKED_IN, COMPLETED, NO_SHOW]
     NewReservation:
       type: object
       required: [resourceId, startsAt, endsAt]
@@ -1506,7 +1563,7 @@ components:
             active: { type: boolean }
     Slot:
       type: object
-      required: [id, scheduleId, hostId, type, startsAt, endsAt, available]
+      required: [id, scheduleId, hostId, type, startsAt, endsAt, available, cancelled]
       properties:
         id: { type: string, example: SLT-2026-11-17-1030-USR-0007 }
         scheduleId: { type: string }
@@ -1515,6 +1572,7 @@ components:
         startsAt: { type: string, format: date-time }
         endsAt: { type: string, format: date-time }
         available: { type: boolean }
+        cancelled: { type: boolean, description: 'The day of this slot was cancelled (US-20); added in v0.2.7' }
     NewAppointment:
       type: object
       required: [slotId, topic]

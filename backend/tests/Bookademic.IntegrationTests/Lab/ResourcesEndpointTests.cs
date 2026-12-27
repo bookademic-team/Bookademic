@@ -90,7 +90,10 @@ public class ResourcesEndpointTests(ApiFactory api)
     {
         var body = new Dictionary<string, object?>
         {
-            ["name"] = "Rigol DS1054Z", ["type"] = "DEVICE", ["category"] = "Oscilloscope", ["location"] = "B-204"
+            ["name"] = "Rigol DS1054Z",
+            ["type"] = "DEVICE",
+            ["category"] = "Oscilloscope",
+            ["location"] = "B-204"
         };
         body.Remove(missing);
 

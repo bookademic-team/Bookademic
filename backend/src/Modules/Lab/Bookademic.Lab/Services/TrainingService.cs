@@ -1,4 +1,3 @@
-using System.Globalization;
 using Bookademic.Booking.Contracts;
 using Bookademic.Lab.Contracts;
 using Bookademic.Lab.Domain;
@@ -34,7 +33,7 @@ public sealed class TrainingService(
     /// appsettings: "Semester": { "EndDate": "2027-01-31" }, environment variable Semester__EndDate (SRS FR-M3-07, C5) –
     /// the configured end of the current semester.
     /// </summary>
-    public const string SemesterEndKey = "Semester:EndDate";
+    public const string SemesterEndKey = SemesterEnd.ConfigurationKey;
 
     public async Task<TrainingAuthorizationDto> GrantAsync(Guid appointmentId, Guid researchAssistantId, CancellationToken ct)
     {
@@ -154,27 +153,5 @@ public static class TrainingRules
         if (startsAt > now)
             throw DomainException.Conflict(ErrorCodes.InvalidStateTransition,
                 "A training can only be recorded after it has started.");
-    }
-}
-
-/// <summary>"Valid until the end of the semester" (US-14).</summary>
-public static class SemesterEnd
-{
-    /// <summary>
-    /// The configured semester end (Semester:EndDate) when it is set and not in the past.
-    /// Otherwise the usual end of the running semester: 30 June for Feb–Jun, 31 January for Jul–Jan.
-    /// </summary>
-    public static DateOnly For(DateOnly today, string? configured)
-    {
-        if (DateOnly.TryParseExact(configured, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var end)
-            && end >= today)
-            return end;
-
-        return today.Month switch
-        {
-            1 => new DateOnly(today.Year, 1, 31),
-            >= 2 and <= 6 => new DateOnly(today.Year, 6, 30),
-            _ => new DateOnly(today.Year + 1, 1, 31)
-        };
     }
 }

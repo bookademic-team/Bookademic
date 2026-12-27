@@ -13,6 +13,8 @@ namespace Bookademic.Booking.Core.Engine;
 /// M2 implementation of IBookingEngine. Split into partial files by owner to avoid merge conflicts:
 ///   BookingEngine.cs        – Mürsel: create (US-06), approve/reject (US-08), complete, read methods
 ///   BookingEngine.Cancel.cs – Sıla:   cancel (US-09)
+///   BookingEngine.Maintenance.cs – Melih: cancel the upcoming reservations of a resource (US-16)
+///   BookingEngine.CheckIn.cs – Mirac: hand a device over (US-15)
 /// </summary>
 internal sealed partial class BookingEngine(
     BookingDbContext db,
@@ -50,10 +52,12 @@ internal sealed partial class BookingEngine(
             // One SaveChanges = one transaction for both rows (or the caller's IUnitOfWork transaction).
             await db.SaveChangesAsync(ct);
         }
-        catch (DbUpdateException e) when (e.InnerException is PostgresException { SqlState: PostgresErrorCodes.ExclusionViolation })
+        catch (Exception e) when (e.GetBaseException() is PostgresException { SqlState: PostgresErrorCodes.ExclusionViolation or PostgresErrorCodes.DeadlockDetected })
         {
             // Second check: a parallel request took the interval between our SELECT and INSERT.
-            // The EXCLUDE constraint rejected this insert (23P01); nothing was written.
+            // The EXCLUDE constraint rejected this insert (23P01), or parallel overlapping inserts waited for each
+            // other in a circle and PostgreSQL cancelled this one (40P01). Nothing was written in both cases.
+            // GetBaseException: EF wraps 40P01 in one more exception, because it counts as a transient error.
             db.Entry(history).State = EntityState.Detached;
             db.Entry(reservation).State = EntityState.Detached;
             throw SlotUnavailable();
@@ -76,8 +80,19 @@ internal sealed partial class BookingEngine(
         DomainException.Conflict(ErrorCodes.SlotUnavailable, "The resource is already booked for this time.");
 
     // ---- US-08 (#12) – Mürsel ------------------------------------------------------------------
-    public Task<ReservationSnapshot> ApproveAsync(Guid reservationId, Guid changedBy, CancellationToken ct = default) =>
-        TransitionAsync(reservationId, ReservationStatus.APPROVED, changedBy, Cause.USER, reason: null, ct);
+    public async Task<ReservationSnapshot> ApproveAsync(Guid reservationId, Guid changedBy, CancellationToken ct = default)
+    {
+        var reservation = await db.Reservations.AsNoTracking().FirstOrDefaultAsync(r => r.Id == reservationId, ct)
+                          ?? throw DomainException.NotFound("Reservation not found.");
+
+        // A request whose time has already started cannot be approved any more: the student may not come, and the
+        // PendingExpiryJob closes it as CANCELLED (Cause.EXPIRED). Other statuses get the normal FR-M2-08 message below.
+        if (reservation.Status == ReservationStatus.PENDING && clock.GetUtcNow() >= reservation.StartsAt)
+            throw DomainException.Conflict(ErrorCodes.InvalidStateTransition,
+                "The requested time has already started, so this request can no longer be approved.");
+
+        return await TransitionAsync(reservationId, ReservationStatus.APPROVED, changedBy, Cause.USER, reason: null, ct);
+    }
 
     public Task<ReservationSnapshot> RejectAsync(Guid reservationId, Guid changedBy, string reason, CancellationToken ct = default) =>
         TransitionAsync(reservationId, ReservationStatus.REJECTED, changedBy, Cause.USER, ReservationRules.RequireReason(reason), ct);

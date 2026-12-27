@@ -56,6 +56,23 @@ internal sealed class InMemoryBookingEngine : IBookingEngine
         return Task.FromResult(Move(reservationId, ReservationStatus.COMPLETED));
     }
 
+    public Task<int> CancelUpcomingAsync(Guid resourceId, Guid changedBy, Cause cause, string? reason,
+        CancellationToken ct = default)
+    {
+        var upcoming = Reservations.Values
+            .Where(r => r.ResourceId == resourceId
+                        && r.Status is ReservationStatus.PENDING or ReservationStatus.APPROVED
+                        && r.StartsAt > DateTimeOffset.UtcNow)
+            .Select(r => r.Id)
+            .ToList();
+        foreach (var id in upcoming)
+        {
+            Cancelled.Add((id, cause, reason));
+            Move(id, ReservationStatus.CANCELLED);
+        }
+        return Task.FromResult(upcoming.Count);
+    }
+
     public Task<bool> HasActiveReservationAsync(Guid resourceId, CancellationToken ct = default) =>
         Task.FromResult(Reservations.Values.Any(r => r.ResourceId == resourceId && Active.Contains(r.Status)));
 
@@ -66,6 +83,20 @@ internal sealed class InMemoryBookingEngine : IBookingEngine
     public Task<IReadOnlySet<Guid>> FindBusyResourcesAsync(IReadOnlyCollection<Guid> resourceIds, DateTimeOffset from,
         DateTimeOffset to, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlySet<Guid>>(resourceIds.Where(BusyResources.Contains).ToHashSet());
+
+    // US-15
+    public Task<ReservationSnapshot> CheckInAsync(Guid reservationId, Guid changedBy, CancellationToken ct = default) =>
+        Task.FromResult(Move(reservationId, ReservationStatus.CHECKED_IN));
+
+    // ADR-0008
+    public List<Guid> NoShows { get; } = [];
+
+    public Task<ReservationSnapshot> MarkNoShowAsync(Guid reservationId, Guid changedBy, string? reason,
+        CancellationToken ct = default)
+    {
+        NoShows.Add(reservationId);
+        return Task.FromResult(Move(reservationId, ReservationStatus.NO_SHOW));
+    }
 
     private ReservationSnapshot Move(Guid id, ReservationStatus to)
     {

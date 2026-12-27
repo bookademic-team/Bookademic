@@ -13,7 +13,7 @@ public interface IBookingEngine
     /// 400 INVALID_INTERVAL, 403 LAB_APPROVAL_REQUIRED / TRAINING_REQUIRED, 409 RESOURCE_IN_MAINTENANCE / SLOT_UNAVAILABLE. (US-06, US-18)</summary>
     Task<ReservationSnapshot> CreateAsync(CreateReservation command, CancellationToken ct = default);
 
-    /// <summary>PENDING → APPROVED, otherwise 409 INVALID_STATE_TRANSITION. (US-08)</summary>
+    /// <summary>PENDING → APPROVED before the start time, otherwise 409 INVALID_STATE_TRANSITION. (US-08)</summary>
     Task<ReservationSnapshot> ApproveAsync(Guid reservationId, Guid changedBy, CancellationToken ct = default);
 
     /// <summary>PENDING → REJECTED with a reason of 5–500 characters. (US-08)</summary>
@@ -22,8 +22,24 @@ public interface IBookingEngine
     /// <summary>PENDING/APPROVED → CANCELLED before the start, otherwise 409 CANCELLATION_WINDOW_PASSED. (US-09, US-20 with DAY_CANCELLED)</summary>
     Task<ReservationSnapshot> CancelAsync(Guid reservationId, Guid changedBy, Cause cause, string? reason, CancellationToken ct = default);
 
+    /// <summary>
+    /// Every PENDING or APPROVED reservation of the resource that has not started yet → CANCELLED, each with its history
+    /// row and a ReservationStatusChanged event. Returns how many were cancelled. Reservations that have already started
+    /// are kept. Call it inside an IUnitOfWork so all of them are cancelled together or none. (US-16 maintenance)
+    /// </summary>
+    Task<int> CancelUpcomingAsync(Guid resourceId, Guid changedBy, Cause cause, string? reason, CancellationToken ct = default);
+
+    /// <summary>APPROVED → CHECKED_IN for a LAB reservation: the device was handed over. 409 INVALID_STATE_TRANSITION for an
+    /// appointment or from any other status. M3 verifies the handover code before it calls this. (US-15)</summary>
+    Task<ReservationSnapshot> CheckInAsync(Guid reservationId, Guid changedBy, CancellationToken ct = default);
+
     /// <summary>APPROVED/CHECKED_IN → COMPLETED. (US-14 training, ADR-0003 auto-completion)</summary>
     Task<ReservationSnapshot> CompleteAsync(Guid reservationId, Guid changedBy, Cause cause, string? reason, CancellationToken ct = default);
+
+    /// <summary>APPROVED → NO_SHOW for a LAB reservation that has started and was never checked in (ADR-0008).
+    /// Called by the US-15 background job after the end time; 409 INVALID_STATE_TRANSITION for an appointment,
+    /// before the start or from any other status. No notification is sent (ADR-0003 table).</summary>
+    Task<ReservationSnapshot> MarkNoShowAsync(Guid reservationId, Guid changedBy, string? reason, CancellationToken ct = default);
 
     /// <summary>Null when the reservation does not exist.</summary>
     Task<ReservationSnapshot?> GetAsync(Guid reservationId, CancellationToken ct = default);

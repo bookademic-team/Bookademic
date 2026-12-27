@@ -39,6 +39,12 @@ public class NotificationRulesTests
             .ShouldBe(new StatusChangeDecision(NotificationType.RESERVATION_CANCELLED, Recipient.Owner));
 
     [Fact]
+    public void Expired_request_notifies_the_owner_even_though_the_owner_is_changedBy() =>
+        NotificationRules.ForStatusChange(Change(ReservationStatus.PENDING, ReservationStatus.CANCELLED,
+                changedBy: Owner, cause: Cause.EXPIRED))
+            .ShouldBe(new StatusChangeDecision(NotificationType.RESERVATION_CANCELLED, Recipient.Owner));
+
+    [Fact]
     public void Student_cancelling_their_appointment_notifies_the_host() =>
         NotificationRules.ForStatusChange(Change(ReservationStatus.APPROVED, ReservationStatus.CANCELLED,
                 ReservationKind.APPOINTMENT, changedBy: Owner))
@@ -63,6 +69,7 @@ public class NotificationRulesTests
     [InlineData(ReservationStatus.APPROVED, ReservationStatus.CHECKED_IN, ReservationKind.LAB)]
     [InlineData(ReservationStatus.CHECKED_IN, ReservationStatus.COMPLETED, ReservationKind.LAB)]
     [InlineData(ReservationStatus.APPROVED, ReservationStatus.COMPLETED, ReservationKind.APPOINTMENT)]
+    [InlineData(ReservationStatus.APPROVED, ReservationStatus.NO_SHOW, ReservationKind.LAB)]          // ADR-0008
     public void Creation_check_in_and_completion_give_no_notification(ReservationStatus? from, ReservationStatus to, ReservationKind kind) =>
         NotificationRules.ForStatusChange(Change(from, to, kind)).ShouldBeNull();
 }

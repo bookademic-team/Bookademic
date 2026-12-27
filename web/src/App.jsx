@@ -2,6 +2,7 @@ import { Route, Routes } from 'react-router-dom';
 import { ROLES, STAFF } from './auth/roles';
 import AppLayout from './layout/AppLayout';
 import BookAppointmentPage from './pages/BookAppointmentPage';
+import CalendarPage from './pages/CalendarPage';
 import CancelOfficeHourDayPage from './pages/CancelOfficeHourDayPage';
 import HomePage from './pages/HomePage';
 import LabCatalogPage from './pages/LabCatalogPage';
@@ -18,6 +19,8 @@ import RegisterPage from './pages/RegisterPage';
 import TodayAppointmentsPage from './pages/TodayAppointmentsPage';
 import ResourceManagementPage from './pages/ResourceManagementPage';
 import TrainingsPage from './pages/TrainingsPage';
+import UserRolesPage from './pages/UserRolesPage';
+import UsageReportPage from './pages/UsageReportPage';
 import ProtectedRoute from './routes/ProtectedRoute';
 
 const guard = (el, roles) => <ProtectedRoute roles={roles}>{el}</ProtectedRoute>;
@@ -32,6 +35,7 @@ export default function App() {
         <Route index element={<HomePage />} />
         <Route path="notifications" element={<NotificationsPage />} />
         <Route path="my-reservations" element={guard(<MyReservationsPage />, [STUDENT])} />
+        <Route path="calendar" element={guard(<CalendarPage />, [STUDENT])} />
         <Route path="lab" element={guard(<LabCatalogPage />, [STUDENT])} />
         <Route path="lab/reserve" element={guard(<LabReservePage />, [STUDENT])} />
         <Route path="lab/requests" element={guard(<LabRequestsPage />, [RESEARCH_ASSISTANT, ADMIN])} />
@@ -42,6 +46,8 @@ export default function App() {
         <Route path="office-hours/book" element={guard(<BookAppointmentPage />, [STUDENT])} />
         <Route path="office-hours/today" element={guard(<TodayAppointmentsPage />, STAFF)} />
         <Route path="office-hours/cancellations" element={guard(<CancelOfficeHourDayPage />, [SECRETARY, ADMIN])} />
+        <Route path="admin/users" element={guard(<UserRolesPage />, [ADMIN])} />
+        <Route path="reports/usage" element={guard(<UsageReportPage />, [SECRETARY, ADMIN])} />
       </Route>
       <Route path="*" element={<NotFoundPage />} />
     </Routes>

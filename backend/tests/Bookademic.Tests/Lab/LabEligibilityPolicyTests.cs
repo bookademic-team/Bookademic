@@ -45,6 +45,15 @@ public class LabEligibilityPolicyTests
         r.ErrorCode.ShouldBe(ErrorCodes.TrainingRequired);
     }
 
+    [Theory]
+    // end instant (UTC)          → last day in Istanbul (UTC+3)
+    [InlineData("2030-01-10T08:00:00Z", "2030-01-10")]   // 11:00 Istanbul
+    [InlineData("2030-01-10T21:00:00Z", "2030-01-10")]   // ends exactly at 00:00 Istanbul → still the day before
+    [InlineData("2030-01-10T21:30:00Z", "2030-01-11")]   // 00:30 Istanbul → the next day
+    public void Eligibility_is_checked_on_the_last_day_of_the_reservation(string endsAt, string expected) =>
+        LabEligibilityPolicy.LastDayOf(DateTimeOffset.Parse(endsAt, System.Globalization.CultureInfo.InvariantCulture))
+            .ShouldBe(DateOnly.Parse(expected, System.Globalization.CultureInfo.InvariantCulture));
+
     [Fact]
     public void Approval_is_active_on_its_expiry_day_and_not_after()
     {

@@ -1,0 +1,73 @@
+/* Home overview (HomePage.jsx). Colours come from the antd tokens, so dark mode follows by itself. */
+.home-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin: 20px 0 16px;
+}
+.home-card {
+  padding: 18px 20px;
+  border: 1px solid var(--ant-color-border-secondary);
+  border-radius: 12px;
+  background: var(--ant-color-bg-container);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+.home-card:hover,
+.home-card:focus-visible {
+  border-color: var(--ant-color-primary);
+}
+.home-card:focus-visible {
+  outline: 2px solid var(--ant-color-primary);
+  outline-offset: 2px;
+}
+.home-card .ant-statistic-content {
+  font-weight: 600;
+}
+
+.home-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.home-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 0;
+}
+.home-list li + li {
+  border-top: 1px solid var(--ant-color-border-secondary);
+}
+.home-list li:first-child {
+  padding-top: 0;
+}
+.home-list li:last-child {
+  padding-bottom: 0;
+}
+.home-list-icon {
+  margin-top: 3px;
+  font-size: 16px;
+  color: var(--ant-color-primary);
+}
+.home-list-body {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.home-list-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 2px;
+}
+
+@media (max-width: 480px) {
+  .home-cards {
+    grid-template-columns: 1fr 1fr;
+  }
+}
